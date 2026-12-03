@@ -12,4 +12,4 @@ export const QUEUES = {
 export const QUEUE_IDS = Object.keys(QUEUES);
 
 // Below this confidence, the app suggests a person checks the routing.
-export const CHECK_BELOW = 0.6;
+export const CHECK_BELOW = 0.9;

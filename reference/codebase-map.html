@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codebase map · BERT fine-tuning with the SkyTel router</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<main>
+<p class="kicker">Reference · Codebase map</p>
+<h1>The SkyTel router on one page</h1>
+<p class="lede">Every file, the step it belongs to, and the idea it teaches. Terms follow the
+<a href="glossary.html">glossary</a>.</p>
+
+<h2>Phase A · Making the model (Python, run once)</h2>
+<table>
+  <thead><tr><th>#</th><th>Step</th><th>Files</th><th>Idea</th><th>Output</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Write and split data</td><td><code>data/raw/*.txt</code><br><code>data/split.py</code></td>
+        <td>Hold out a test set; remove duplicates</td><td>train.csv 1,178 · test.csv 350 (50/queue)</td></tr>
+    <tr><td>2</td><td>Baseline</td><td>notebook §2</td><td>Naïve Bayes on word + word-pair counts</td><td>89.1%</td></tr>
+    <tr><td>3</td><td>Fine-tune</td><td>notebook §3</td><td>Tokenise → pretrained DistilBERT + new 7-output head → train</td><td>trained weights</td></tr>
+    <tr><td>4</td><td>Evaluate</td><td>notebook §4</td><td>Accuracy overall, per queue, and where the two models disagree</td><td>93.4%</td></tr>
+    <tr><td>5</td><td>Shrink</td><td>notebook §5–6</td><td>Export to ONNX; quantise weights to int8</td><td><code>model/</code> · 67 MB · 93.1%</td></tr>
+  </tbody>
+</table>
+<p style="font-family:var(--sans);font-size:0.85rem;color:var(--muted)">The notebook <code>training/train.ipynb</code>
+is generated: edit <code>training/make_notebook.py</code>, then run <code>python training/make_notebook.py</code>.</p>
+
+<h2>Phase B · Using the model (JavaScript, every complaint)</h2>
+<table>
+  <thead><tr><th>#</th><th>Step</th><th>Files</th><th>Idea</th></tr></thead>
+  <tbody>
+    <tr><td>6</td><td>Load and run</td><td><code>src/model-worker.js</code></td><td>transformers.js <code>pipeline("text-classification")</code>, 8-bit, WebAssembly, in a Web Worker. Loads from <code>/models/</code> locally, or from the Hugging Face Hub when <code>VITE_MODEL_ID</code> is set</td></tr>
+    <tr><td>7</td><td>Talk to the worker</td><td><code>src/useRouter.js</code></td><td>Sends complaints, receives all 7 scores, picks the top one as <code>bestQueue</code> and its score as <code>confidence</code></td></tr>
+    <tr><td>8</td><td>Show it</td><td><code>src/App.jsx</code> · <code>src/queues.js</code></td><td>One complaint view + whole-inbox board; flag below <code>CHECK_BELOW = 0.9</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Training knobs (notebook §3)</h2>
+<table>
+  <thead><tr><th>Knob</th><th>Value</th><th>What it controls</th></tr></thead>
+  <tbody>
+    <tr><td><code>base_model_name</code></td><td>distilbert-base-uncased</td><td>Which pretrained model to borrow</td></tr>
+    <tr><td><code>num_labels</code></td><td>7</td><td>Outputs on the new head, one per queue</td></tr>
+    <tr><td><code>passes_over_data</code></td><td>4</td><td>Epochs: full trips through the training data</td></tr>
+    <tr><td><code>batch_size</code></td><td>16</td><td>Complaints per weight update: 74 updates per pass, 296 in all</td></tr>
+    <tr><td><code>lr</code></td><td>5e-5</td><td>Step size for AdamW. Measured after 4 passes: 1e-3 → 14%, 5e-5 → 95%, 1e-6 → 27–39%</td></tr>
+    <tr><td><code>max_tokens</code></td><td>64</td><td>Longer complaints are cut off at this length</td></tr>
+    <tr><td><code>torch.manual_seed(0)</code></td><td>0</td><td>Makes runs similar, not identical: two runs with seed 0 on a Mac GPU scored 93.1% and 94.9%</td></tr>
+  </tbody>
+</table>
+
+<h2>Model anatomy (model/config.json)</h2>
+<table>
+  <thead><tr><th>Part</th><th>Shape</th><th class="num">Parameters</th><th>Origin</th></tr></thead>
+  <tbody>
+    <tr><td>Embeddings</td><td>30,522 × 768 words + 512 × 768 positions</td><td class="num">23,835,648</td><td>pretrained</td></tr>
+    <tr><td>Transformer layers</td><td>6 × (attention + 768→3,072→768)</td><td class="num">42,527,232</td><td>pretrained</td></tr>
+    <tr><td>Head</td><td>[CLS] → pre_classifier 768→768 → ReLU → classifier 768→7</td><td class="num">595,975</td><td>new</td></tr>
+    <tr class="win"><td>Total</td><td>≈ 67M × 1 byte (int8) ≈ 67 MB file</td><td class="num">66,958,855</td><td></td></tr>
+  </tbody>
+</table>
+
+<h2>Tokeniser facts (model/tokenizer.json)</h2>
+<table>
+  <thead><tr><th>Fact</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Method · vocabulary</td><td>WordPiece · 30,522 pieces, fixed since pretraining</td></tr>
+    <tr><td>Normalisation</td><td>lowercase + strip accents ("uncased")</td></tr>
+    <tr><td>Special ids</td><td>[PAD] 0 · [UNK] 100 · [CLS] 101 · [SEP] 102</td></tr>
+    <tr><td>Complaint length (1,528 complaints)</td><td>median 15 tokens · 95% ≤ 21 · max 29 · none over <code>max_tokens</code> = 64</td></tr>
+    <tr><td>Split examples</td><td>recharge → rec ##har ##ge · router → route ##r · ₹299 → ₹ ##29 ##9 · nahi → nah ##i</td></tr>
+    <tr><td>Hinglish cost</td><td>same recharge complaint: 18 tokens in English, 29 in Hinglish</td></tr>
+    <tr><td>Known failure</td><td>"netwrok not working" → Mobile data 66%, flagged for a person (below 0.9)</td></tr>
+  </tbody>
+</table>
+
+<h2>One complaint, traced</h2>
+<pre><code>"signal nahi hai ghar pe teen din se, call hi nahi lag raha"
+  → tokenise   [CLS] signal nah ##i hai g ##har pe teen din se , call hi nah ##i la ##g ra ##ha [SEP]   (21 tokens)
+  → model      logits: network 5.49 · care −0.75 · billing −1.10 · broadband −1.37 · sim −1.43 · data −1.63 · recharge −1.84
+  → softmax    network 99.3%
+  → app        "Send to Network · 99% sure"  (≥ 90%, so no human check)</code></pre>
+
+<h2>Results</h2>
+<table>
+  <thead><tr><th>Model</th><th class="num">Test accuracy</th><th class="num">Size</th></tr></thead>
+  <tbody>
+    <tr><td>Naïve Bayes</td><td class="num">89.1%</td><td class="num">n/a</td></tr>
+    <tr><td>Fine-tuned DistilBERT (32-bit)</td><td class="num">93.4%</td><td class="num">268 MB</td></tr>
+    <tr class="win"><td>8-bit ONNX (what the app runs)</td><td class="num">93.1%</td><td class="num">67 MB</td></tr>
+  </tbody>
+</table>
+
+<h2>Confidence threshold (8-bit model, 350 test complaints, 23 mistakes)</h2>
+<table>
+  <thead><tr><th>Check below</th><th class="num">Checked by a person</th><th class="num">Mistakes caught</th></tr></thead>
+  <tbody>
+    <tr><td>60% (first version)</td><td class="num">12</td><td class="num">5</td></tr>
+    <tr><td>90% (<code>CHECK_BELOW</code> now)</td><td class="num">32</td><td class="num">15</td></tr>
+    <tr><td>99%</td><td class="num">186</td><td class="num">21</td></tr>
+  </tbody>
+</table>
+
+<nav class="course">
+  <span><a href="glossary.html">Glossary</a></span>
+  <span>Lessons: <a href="../lessons/0001-one-complaints-journey.html">1 · One complaint's journey</a> · <a href="../lessons/0002-tokenisation.html">2 · How words become numbers</a> · <a href="../lessons/0003-body-and-head.html">3 · Body and head</a> · <a href="../lessons/0004-training-loop.html">4 · The training loop</a> · <a href="../lessons/0005-judging-the-model.html">5 · Judging the model</a> · <a href="../lessons/0006-shrinking-the-model.html">6 · Shrinking the model</a> · <a href="../lessons/0007-running-in-the-browser.html">7 · Running in the browser</a></span>
+</nav>
+</main>
+</body>
+</html>

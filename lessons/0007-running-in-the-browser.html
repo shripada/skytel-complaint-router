@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 7 · Running in the browser</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 7 · BERT fine-tuning with the SkyTel Complaint Router</p>
+<h1>Running in the browser</h1>
+<p class="lede">Most AI apps send your text to a server. This one doesn't. By the end of this page you can explain why that
+matters, and trace one complaint through the whole system.</p>
+
+<h2>The model comes to the complaint</h2>
+
+<p>When you open the app, the browser downloads the 67 MB model. From then on, every complaint is handled on your own
+device. This call in <code>src/model-worker.js</code> sets this up:</p>
+
+<pre><code>pipeline("text-classification", "skytel-complaint-router", {
+  dtype: "q8",       // use the 8-bit model from Lesson 6
+  device: "wasm",    // run it on the computer's processor
+})</code></pre>
+
+<span class="sidenote">Simplified from the real code. "wasm" is WebAssembly, a way to run fast compiled code inside a browser
+tab.</span>
+
+<p><code>pipeline</code> comes from <strong>transformers.js</strong>, Hugging Face's JavaScript library
+(<a href="https://huggingface.co/docs/transformers.js/en/pipelines">docs</a>). It does the same three steps you have seen
+since Lesson 1: split the text into tokens, run the model, and turn the scores into probabilities.</p>
+
+<h2>Why a "worker"?</h2>
+
+<p>A browser tab normally does one thing at a time. If the model ran there, the page could freeze while it worked: no
+scrolling, no typing. So the app runs the model in a <strong>Web Worker</strong>, a background thread. The page sends it a
+complaint and carries on, and the worker sends back 7 scores.</p>
+
+<h2>What you gain, and what you give up</h2>
+
+<table>
+  <thead><tr><th></th><th>In the browser (this app)</th><th>On a server</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Privacy</strong></td><td>Complaints stay on the device</td><td>Every complaint is sent to the server</td></tr>
+    <tr><td><strong>Cost</strong></td><td>Users' devices do the work</td><td>You pay for computers that grow with use</td></tr>
+    <tr><td><strong>Speed</strong></td><td>67 MB download first, then no network wait</td><td>Quick to open, then a network trip each time</td></tr>
+    <tr><td><strong>Control</strong></td><td>Anyone can copy the model</td><td>The model stays with you</td></tr>
+    <tr><td><strong>Size</strong></td><td>Only small models are practical</td><td>Large models are possible</td></tr>
+  </tbody>
+</table>
+
+<p>Browser delivery suits this task because the model is small and complaints can contain personal details.</p>
+
+<h2>Prove it yourself</h2>
+
+<ol>
+  <li>Start the app with <code>npm run dev</code> and wait for the model to load.</li>
+  <li>In Chrome, open the developer tools, go to the <strong>Network</strong> tab, and change "No throttling" to
+  <strong>Offline</strong>.</li>
+  <li>Route a complaint. Predict first: will it work?</li>
+</ol>
+
+<p>It should still work, and the app shows how many milliseconds it took. With no connection, the complaint can't have gone
+anywhere.</p>
+
+<h2>Check yourself</h2>
+<p>The last two questions revisit earlier lessons.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "Which part of a complaint leaves the user's device?",
+   "options": ["None of it", "Only its tokens", "Only its text", "Only its scores"],
+   "why": "The model was downloaded to the device, so the complaint never has to leave it."},
+  {"q": "Why does the model run in a Web Worker?",
+   "options": ["So the page stays responsive", "So the download gets smaller", "So the answers get better", "So the server costs less"],
+   "why": "The worker is a background thread, so the page can keep scrolling and typing while the model runs."},
+  {"q": "Which is a real drawback of running in the browser?",
+   "options": ["Anyone can copy the model", "Every complaint reaches our server", "Each user needs a GPU", "The accuracy drops by half"],
+   "why": "The model file is sent to every user. That's fine for this one, but not for a model you need to keep secret."},
+  {"q": "Review: which step turns the 7 raw scores into probabilities?",
+   "options": ["Softmax", "Quantisation", "Tokenisation", "Fine-tuning"],
+   "why": "Softmax makes the scores positive and makes them add up to 100% (Lesson 1)."},
+  {"q": "Review: the top queue gets 85%. What does the app do?",
+   "options": ["Asks a person to check", "Routes it with no check", "Refuses to route it anywhere", "Retrains the model on it"],
+   "why": "85% is below the 90% threshold (Lesson 5)."}
+]
+</script></div>
+
+<h2>The whole course in one answer</h2>
+<p>Without looking back, trace this complaint from typing to routing: <em>"signal nahi hai ghar pe teen din se, call hi nahi
+lag raha"</em>. Name the idea at each step, and the file if you can. Then explain why we started from a pretrained model.</p>
+
+<div class="recall">
+  <textarea placeholder="Write your explanation here (it isn't saved)…"></textarea>
+  <button>Show a model answer</button>
+  <div class="model-answer">
+    <ol>
+      <li><strong>Send:</strong> the page passes the text to the Web Worker (<code>src/useRouter.js</code>,
+      <code>src/model-worker.js</code>).</li>
+      <li><strong>Tokenise:</strong> the text becomes 21 tokens, each with an id (<code>model/tokenizer.json</code>).</li>
+      <li><strong>Run the model:</strong> the pretrained body reads the whole sentence, and the new head turns the [CLS]
+      vector into 7 scores. Network gets the highest, 5.49 (<code>model/onnx/model_quantized.onnx</code>).</li>
+      <li><strong>Softmax:</strong> the scores become probabilities. Network gets 99.3%.</li>
+      <li><strong>Decide:</strong> 99% is above the 90% threshold, so it goes to Network with no check
+      (<code>src/queues.js</code>, <code>src/App.jsx</code>).</li>
+    </ol>
+    <p>We started from a pretrained model because it already knew a lot about language. With the same 4 passes of training,
+    it scored 93.1–94.6%, against 86.0–89.7% when starting from random weights.</p>
+  </div>
+</div>
+
+<div class="source">
+<strong>Primary source for this lesson</strong>
+<a href="https://huggingface.co/docs/transformers.js/en/pipelines">Transformers.js, "The pipeline API"</a>. It covers the
+function this app uses, and lists the other tasks you could run in a browser the same way.
+</div>
+
+<div class="ask">
+<strong>That's the last lesson.</strong> To go further, ask your teacher (the agent that wrote this page) "how would I route my
+own kind of message?", or take a question to the <a href="https://discuss.huggingface.co/">Hugging Face forums</a>.
+</div>
+
+<nav class="course">
+  <span>← <a href="0006-shrinking-the-model.html">Lesson 6</a> · Reference: <a href="../reference/codebase-map.html">Codebase map</a> · <a href="../reference/glossary.html">Glossary</a></span>
+  <span>Back to the start: <a href="0001-one-complaints-journey.html">Lesson 1</a></span>
+</nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4 · The training loop</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 4 · BERT fine-tuning with the SkyTel Complaint Router</p>
+<h1>The training loop</h1>
+<p class="lede">Fine-tuning is one short loop, repeated 296 times. By the end of this page you can explain each line of
+it, and say what happens when you change the learning rate, the batch size or the number of passes.</p>
+
+<h2>Where training starts</h2>
+
+<p>When the notebook loads DistilBERT, the library reports four sets of weights as missing:</p>
+
+<pre><code>pre_classifier.weight | MISSING      classifier.weight | MISSING
+pre_classifier.bias   | MISSING      classifier.bias   | MISSING</code></pre>
+
+<p>This is expected. They are the new head from <a href="0003-body-and-head.html">Lesson 3</a>, which starts with
+random weights. So before training, the model can only guess between the 7 queues.</p>
+
+<h2>Loss: one number for "how wrong?"</h2>
+
+<p>For each complaint, look at the probability the model gave to the <em>correct</em> queue. The loss is −ln of that
+probability. This is <strong>cross-entropy</strong>, the same loss logistic regression uses.</p>
+
+<table>
+  <thead><tr><th class="num">Probability given to the correct queue</th><th class="num">Loss</th></tr></thead>
+  <tbody>
+    <tr><td class="num">99%</td><td class="num">0.01</td></tr>
+    <tr><td class="num">90%</td><td class="num">0.11</td></tr>
+    <tr><td class="num">50%</td><td class="num">0.69</td></tr>
+    <tr class="win"><td class="num">14.3% (a blind guess between 7 queues)</td><td class="num">1.95</td></tr>
+    <tr><td class="num">1% (confident and wrong)</td><td class="num">4.61</td></tr>
+  </tbody>
+</table>
+
+<p>We measured the loss on the very first batch in three runs: 1.93, 1.95 and 1.96. The untrained head is guessing
+blindly.</p>
+
+<h2>The loop, line by line</h2>
+
+<p>This is the core of <code>training/make_notebook.py</code>, with the batch preparation shortened:</p>
+
+<pre><code>for pass_number in range(1, 5):                       # 4 passes over the data
+    random.shuffle(train_pairs)                       # new order each pass
+    for batch in batches_of_16:                       # 74 batches per pass
+        loss = model(**tokens, labels=correct_ids).loss   # 1. guess, and measure how wrong
+        optimizer.zero_grad()                             # 2. clear the previous batch's gradients
+        loss.backward()                                   # 3. find which way to move each weight
+        optimizer.step()                                  # 4. move every weight a little</code></pre>
+
+<p>1,178 complaints in batches of 16 make 74 batches. Over 4 passes, that is <strong>296 small updates</strong> to all
+67 million weights.</p>
+
+<h2>Predict first: three knobs</h2>
+
+<p>We trained the model again with one knob changed at a time, three runs each. The notebook's settings reach about
+95% in this experiment. Commit to a prediction before you scroll to the results.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "Learning rate 20 times higher (1e-3 instead of 5e-5). Test accuracy after 4 passes?",
+   "options": ["About 14%", "About 60%", "About 90%", "About 98%"],
+   "why": "14.3% in all three runs. That is 1 in 7, the score you get by giving every complaint the same queue."},
+  {"q": "Learning rate 50 times lower (1e-6). Test accuracy after 4 passes?",
+   "options": ["About 30%", "About 75%", "About 95%", "About 14%"],
+   "why": "27% to 39%. It is learning, but the steps are so small that 4 passes are nowhere near enough."},
+  {"q": "Batches of 64 instead of 16. Test accuracy after 4 passes?",
+   "options": ["About 95%", "About 70%", "About 50%", "About 14%"],
+   "why": "94% to 96%, the same as batches of 16. The difference shows earlier: after one pass it was only 63% to 76%, because there had been a quarter as many updates."}
+]
+</script></div>
+
+<h2>What happened</h2>
+
+<table>
+  <thead><tr><th>Setting</th><th class="num">After pass 1</th><th class="num">After pass 4</th><th>What it shows</th></tr></thead>
+  <tbody>
+    <tr class="win"><td>Notebook: lr 5e-5, batch 16</td><td class="num">91–93%</td><td class="num">95%</td><td>Most of the learning happens in the first pass</td></tr>
+    <tr><td>lr 1e-3 (too high)</td><td class="num">13–14%</td><td class="num">14%</td><td>Steps so large that the model never recovers</td></tr>
+    <tr><td>lr 1e-6 (too low)</td><td class="num">16–20%</td><td class="num">27–39%</td><td>Right direction, far too slow</td></tr>
+    <tr><td>Batch 64</td><td class="num">63–76%</td><td class="num">94–96%</td><td>Fewer updates per pass, so a slower start</td></tr>
+  </tbody>
+</table>
+
+<span class="sidenote">Each range covers three runs with different random seeds. Script and log:
+<code>experiments/knobs.py</code>, <code>experiments/knobs.log</code>.</span>
+
+<p>The notebook's values are not arbitrary. The BERT paper recommends a batch size of 16 or 32, a learning rate of 5e-5,
+3e-5 or 2e-5, and 2 to 4 passes (<a href="https://arxiv.org/abs/1810.04805">Devlin et al., Appendix A.3</a>).</p>
+
+<h2>What the borrowed weights are worth</h2>
+
+<p>Now keep the recipe fixed and change only the starting point: pretrained weights, or random ones.</p>
+
+<figure class="linechart"><script type="application/json">
+{"title": "Average training loss in each pass (one run each)", "x": ["1", "2", "3", "4"], "xLabel": "Pass", "yMax": 2, "yTicks": [0, 0.5, 1, 1.5, 2], "decimals": 2,
+ "series": [{"name": "Pretrained weights", "color": "#8a3b12", "values": [1.108, 0.196, 0.109, 0.040]},
+            {"name": "Random weights", "color": "#2a78d6", "values": [1.771, 0.507, 0.173, 0.097]}]}
+</script></figure>
+
+<table>
+  <thead><tr><th>Starting point</th><th class="num">Final training loss</th><th class="num">Test accuracy (3 runs)</th></tr></thead>
+  <tbody>
+    <tr class="win"><td>Pretrained, 4 passes</td><td class="num">0.03–0.04</td><td class="num">93.1–94.6%</td></tr>
+    <tr><td>Random, 4 passes</td><td class="num">0.10–0.11</td><td class="num">86.0–89.7%</td></tr>
+    <tr><td>Random, 20 passes (1 run)</td><td class="num">0.001</td><td class="num">91.7%</td></tr>
+  </tbody>
+</table>
+
+<span class="sidenote">These runs are separate from the knob experiment above, so the same recipe scores slightly
+differently (93.1–94.6% here, about 95% there). Log: <code>experiments/run.log</code>.</span>
+
+<p>Look at the last row. Its training loss is almost zero, lower than the pretrained model's, yet it does worse on new
+complaints. It has fitted the training complaints almost perfectly without learning as much that carries over. That is
+<strong>overfitting</strong>, and it is why we judge a model by its test accuracy, not its training loss.</p>
+
+<h2>Check yourself</h2>
+<p>The last two questions revisit earlier lessons.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "The first batch has a loss of about 1.95. What does that tell you?",
+   "options": ["The model is guessing blindly", "The learning rate is wrong", "The training data has errors", "The model has already overfitted"],
+   "why": "−ln(1/7) is 1.95. With 7 queues, that is the loss of a model that gives each queue an equal chance."},
+  {"q": "Which line changes the model's weights?",
+   "options": ["optimizer.step()", "loss.backward()", "optimizer.zero_grad()", "random.shuffle()"],
+   "why": "<code>backward()</code> only works out the direction for each weight. <code>step()</code> does the moving."},
+  {"q": "Training loss is 0.001 but test accuracy is only 91.7%. What happened?",
+   "options": ["It overfitted the training complaints", "It needed higher learning rates", "It stopped training too early", "It saw the test complaints"],
+   "why": "It fits the complaints it trained on almost perfectly, but that doesn't fully carry over to new ones."},
+  {"q": "Review: which vector does the classification head read?",
+   "options": ["The one at [CLS]", "The one at [SEP]", "The longest word's vector", "The last word's vector"],
+   "why": "The head turns the 768 numbers at <code>[CLS]</code> into 7 scores (Lesson 3)."},
+  {"q": "Review: what does a 0 in the attention mask mean?",
+   "options": ["Padding, so ignore it", "Unknown, so skip it", "Wrong, so correct it", "Rare, so split it"],
+   "why": "Padding only makes the batch rectangular (Lesson 2)."}
+]
+</script></div>
+
+<h2>Say it in your own words</h2>
+<p>A classmate asks: "If training is just reducing the loss, why not use a much bigger learning rate and finish sooner?"
+Answer in 3–4 sentences, using one number from the experiment.</p>
+
+<div class="recall">
+  <textarea placeholder="Write your explanation here (it isn't saved)…"></textarea>
+  <button>Show a model answer</button>
+  <div class="model-answer">
+    <p>The learning rate sets how far every weight moves after each batch. We start from weights that already hold useful
+    knowledge of English, so we want small adjustments. When we made the rate 20 times higher, test accuracy fell from
+    about 95% to 14%, no better than giving every complaint the same queue. Too small is also a problem: at 1e-6 the model
+    reached only 27–39% in the same 4 passes.</p>
+  </div>
+</div>
+
+<div class="source">
+<strong>Primary source for this lesson</strong>
+<a href="https://huggingface.co/learn/llm-course/chapter3/4">Hugging Face LLM Course, "A full training"</a>. It builds the
+same loop with the same optimizer and learning rate. One difference to spot: it also lowers the learning rate steadily to 0.
+</div>
+
+<div class="ask">
+<strong>Stuck or curious?</strong> Ask your teacher (the agent that wrote this page). For example: "what does AdamW do
+that plain gradient descent doesn't?" or "run it with 1 pass and batch size 4".
+</div>
+
+<nav class="course">
+  <span>← <a href="0003-body-and-head.html">Lesson 3</a> · Reference: <a href="../reference/codebase-map.html">Codebase map</a> · <a href="../reference/glossary.html">Glossary</a></span>
+  <span>Next: <a href="0005-judging-the-model.html">Lesson 5, Judging the model honestly</a> →</span>
+</nav>
+
+</main>
+<script src="../assets/linechart.js"></script>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

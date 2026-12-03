@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3 · The borrowed body and the new head</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 3 · BERT fine-tuning with the SkyTel Complaint Router</p>
+<h1>The borrowed body and the new head</h1>
+<p class="lede">The fine-tuned model has two parts: 66 million parameters we borrowed, and about 600,000 we added. By
+the end of this page you can say what each part does, what the borrowed part already knew, and why we keep training
+it instead of freezing it. Allow about 15 minutes.</p>
+
+<p style="font-family:var(--sans);font-size:0.85rem;color:var(--muted)">Builds on
+<a href="0002-tokenisation.html">Lesson 2</a>: we pick up where the token ids leave off. The experiments on this page
+use the original <code>distilbert-base-uncased</code>, before any SkyTel training.</p>
+
+<h2>The anatomy, with parameter counts</h2>
+
+<span class="sidenote">Counted from <code>model/config.json</code>: vocabulary 30,522, 768 numbers per token,
+6 layers, 3,072 in each layer's middle step, 7 labels. At one byte per number after 8-bit quantisation,
+67 million parameters ≈ the 67 MB file from Lesson 1.</span>
+
+<table>
+  <thead><tr><th>Part</th><th>What it does</th><th class="num">Parameters</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><strong>Embeddings</strong></td><td>Turns each token id (and its position) into a list of 768 numbers</td><td class="num">23,835,648</td><td>borrowed</td></tr>
+    <tr><td><strong>6 transformer layers</strong></td><td>Each layer lets every token look at every other token and update its 768 numbers</td><td class="num">42,527,232</td><td>borrowed</td></tr>
+    <tr><td><strong>Classification head</strong></td><td>Reads the 768 numbers at <code>[CLS]</code> and turns them into 7 logits</td><td class="num">595,975</td><td>new</td></tr>
+    <tr class="win"><td>Total</td><td></td><td class="num">66,958,855</td><td></td></tr>
+  </tbody>
+</table>
+
+<p>The head is less than <strong>1%</strong> of the model. Everything else, the <em>body</em>, arrived already
+trained. The head itself is small: a 768 → 768 layer called <code>pre_classifier</code>, a ReLU, then a 768 → 7 layer
+called <code>classifier</code>. You can find all three names inside <code>model/onnx/model_quantized.onnx</code>.
+All of it comes from one argument you've seen before:</p>
+
+<pre><code>AutoModelForSequenceClassification.from_pretrained("distilbert-base-uncased", num_labels=7, ...)
+#   body: loaded from the pretrained checkpoint
+#   head: built fresh, with random weights, because the checkpoint has no SkyTel head</code></pre>
+
+<h2>What the body learned in pretraining</h2>
+
+<span class="sidenote">BERT hides 15% of the tokens in each training sentence and learns to predict them.
+DistilBERT keeps only this game: it was trained "without the next sentence prediction objective."
+<a href="https://arxiv.org/abs/1810.04805">Devlin et al.</a> ·
+<a href="https://arxiv.org/abs/1910.01108">Sanh et al.</a></span>
+
+<p>Pretraining is a fill-in-the-blank game. Hide a word, then predict it from the words on <em>both</em> sides. That
+is the "bidirectional" in BERT's name. We can play the game with the original model ourselves. Here are its top
+guesses, on telecom-flavoured sentences it has never seen:</p>
+
+<table>
+  <thead><tr><th>Sentence</th><th>Base model's top guesses</th></tr></thead>
+  <tbody>
+    <tr><td>please [MASK] the money to my bank account.</td><td>add 22% · transfer 22% · return 19% · send 14%</td></tr>
+    <tr><td>the internet on my [MASK] is very slow today.</td><td>laptop 28% · computer 21% · iphone 11%</td></tr>
+    <tr><td>my [MASK] is ₹599 per month but i was billed ₹2340.</td><td>salary 81% · fee 3% · rent 2%</td></tr>
+    <tr><td>i want to keep my number and move to another [MASK].</td><td>place 17% · location 10% · hotel 5%</td></tr>
+    <tr><td>the [MASK] in my area is very weak, calls keep dropping.</td><td>voice 5% · venom 4% · alarm 3% · fever 3%</td></tr>
+  </tbody>
+</table>
+
+<p>Read the guesses as a portrait of what the body knows. It handles grammar and everyday life well: money is
+transferred, internet runs on laptops, a monthly ₹ amount is probably a salary. But it doesn't think like a telecom
+agent. No "plan", no "operator", no "signal". It has general English, not our domain. That gap is exactly what
+fine-tuning fills.</p>
+
+<h2>Why the head reads from <code>[CLS]</code></h2>
+
+<p>Inside each layer, every token's 768 numbers are updated using all the other tokens in the complaint. This is
+<em>attention</em>. After 6 layers, the vector at "signal" carries information about the whole sentence around it, not
+just the word. For a picture of this, see
+<a href="https://jalammar.github.io/illustrated-bert/">The Illustrated BERT</a>.</p>
+
+<p><code>[CLS]</code> is a token with no meaning of its own that sits at position 0 of every input. Because it isn't
+any particular word, its final vector is free to become a summary of the whole complaint. The BERT paper uses it that
+way: "the final hidden state corresponding to this token is used as the aggregate sequence representation for
+classification tasks" (<a href="https://arxiv.org/abs/1810.04805">Devlin et al., §3</a>). So the head ignores the other
+20 vectors and reads only that one.</p>
+
+<div class="key"><p>Here is a subtlety worth remembering. Before fine-tuning, the <code>[CLS]</code> vector is
+<em>not</em> a good summary. BERT's own authors warn that it "is not a meaningful sentence representation without
+fine-tuning" (<a href="https://arxiv.org/abs/1810.04805">Devlin et al., footnote 6</a>). DistilBERT goes further and
+drops both the next-sentence task and the pooler (<a href="https://arxiv.org/abs/1910.01108">Sanh et al., §3</a>).
+Fine-tuning is what turns <code>[CLS]</code> into a useful summary for routing.</p></div>
+
+<h2>The experiment: freeze the body, or train it too?</h2>
+
+<p>There are two ways to use a pretrained body. You can <strong>freeze</strong> it: run each complaint through the
+original DistilBERT, take the <code>[CLS]</code> vector as 768 fixed features, and fit an ordinary logistic
+regression on them. That is classic ML on borrowed features, with no gradients flowing into the body. Or you can
+<strong>fine-tune</strong> it, which is what our notebook does: the optimizer gets <code>model.parameters()</code>, so
+all 67 million weights move, a little.</p>
+
+<p>We ran both on the same 1,178 training and 350 test complaints:</p>
+
+<table>
+  <thead><tr><th>Approach</th><th class="num">Test accuracy</th></tr></thead>
+  <tbody>
+    <tr><td>Frozen body with <em>random, never-trained</em> weights, <code>[CLS]</code> + logistic regression (3 seeds)</td><td class="num">78.9–83.7%</td></tr>
+    <tr><td>Frozen pretrained DistilBERT, <code>[CLS]</code> + logistic regression</td><td class="num">84.0%</td></tr>
+    <tr><td>Naïve Bayes on word and word-pair counts</td><td class="num">89.1%</td></tr>
+    <tr class="win"><td>Fine-tuned DistilBERT, body and head trained together</td><td class="num">93.4%</td></tr>
+  </tbody>
+</table>
+
+<span class="sidenote">The frozen runs used scikit-learn's <code>LogisticRegression</code> on standardised
+<code>[CLS]</code> vectors, with the regularisation strength chosen by 5-fold cross-validation on the training set only.</span>
+
+<p>Two surprises. First, the frozen pretrained body scores <strong>84.0%</strong>, which is <em>worse than Naïve
+Bayes</em>. Second, a body with random weights, one that never read a single sentence, scores almost as well (78.9–83.7%).
+So the untouched <code>[CLS]</code> vector is barely better than random features, exactly as BERT's authors warned in
+footnote 6. The borrowed knowledge is in there, but <code>[CLS]</code> was never trained to pass it on.</p>
+
+<p>Fine-tuning fixes that. The training signal flows from the head back through all 6 layers, so they learn to gather
+what matters for routing into the <code>[CLS]</code> position: <strong>93.4%</strong>. A head bolted onto a frozen body
+can't do that, because it only gets to <em>read</em> features that were never shaped for the task.</p>
+
+<span class="sidenote">The step size is <code>lr=5e-5</code>, tiny on purpose. Large steps would overwrite the
+pretrained knowledge we came to borrow. Lesson 4 is about the training loop.</span>
+
+<p>That is the case for the word <em>fine</em> in fine-tuning. Every weight moves, but only slightly, so the body keeps
+its English and gains SkyTel.</p>
+
+<hr>
+
+<h2>Check yourself</h2>
+<p>The last two questions revisit earlier lessons. Answer from memory.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "Roughly what share of the fine-tuned model's parameters are brand new?",
+   "options": ["Under 1%, just the head", "About half, the top layers", "About 10%, the embedding table", "All of them, freshly retrained"],
+   "why": "595,975 of 66,958,855, about 0.9%. Everything else was loaded from the pretrained checkpoint."},
+  {"q": "What game was DistilBERT pretrained on?",
+   "options": ["Predicting hidden words from context", "Sorting sentences into labelled categories", "Predicting whether two sentences follow", "Translating English sentences into Hindi"],
+   "why": "Masked language modelling: hide 15% of the tokens and predict them. DistilBERT dropped BERT's next-sentence task."},
+  {"q": "Why does the head read the [CLS] vector, not the \"signal\" vector?",
+   "options": ["[CLS] can summarise the entire complaint text", "[CLS] is always the most frequent word", "The signal vector gets deleted by padding", "Only [CLS] survives the 8-bit quantisation step"],
+   "why": "[CLS] stands for no word, so after attention its final vector is free to summarise the input. For DistilBERT, fine-tuning is what trains it to do that well."},
+  {"q": "The base model guessed \"salary\" for \"my [MASK] is ₹599 per month\". What does that show?",
+   "options": ["It knows everyday English, not telecom work", "It was pretrained on SkyTel billing data", "Its tokeniser cannot read the ₹ symbol", "Fine-tuning had already happened by that point"],
+   "why": "Pretraining on Wikipedia and books gives general knowledge. \"Plan\" is the telecom answer, and that is what fine-tuning teaches."},
+  {"q": "In the notebook, which weights does the optimizer update?",
+   "options": ["Every weight, body and head", "Only the new classification head", "Only the six transformer layers", "Only the [CLS] token embedding"],
+   "why": "<code>torch.optim.AdamW(model.parameters(), lr=5e-5)</code>. The parameters are the whole model, moved in small steps."},
+  {"q": "Review: \"recharge\" is tokenised as rec ##har ##ge. Why?",
+   "options": ["It is missing from the vocabulary", "Hinglish complaints split every long word", "Recharge is a special reserved token", "Truncation at 64 tokens cut it"],
+   "why": "WordPiece builds words that aren't in the vocabulary from the longest pieces that are (Lesson 2)."},
+  {"q": "Review: what turns the 7 logits into percentages the app shows?",
+   "options": ["Softmax", "ReLU", "WordPiece", "Quantisation"],
+   "why": "Softmax raises e to each score and divides by the total (Lesson 1). ReLU appears inside the head, but it doesn't produce probabilities."}
+]
+</script></div>
+
+<h2>Say it in your own words</h2>
+<p>A classmate says: "If DistilBERT is already so smart, why not just freeze it and put a logistic regression on
+top?" Answer in 3–4 sentences, using the experiment's numbers.</p>
+
+<div class="recall">
+  <textarea placeholder="Write your explanation here (it isn't saved)…"></textarea>
+  <button>Show a model answer</button>
+  <div class="model-answer">
+    <p>Freezing would waste the body. DistilBERT's <code>[CLS]</code> vector was never trained to summarise a sentence,
+    so as fixed features it scores 84.0%. That is below Naïve Bayes (89.1%) and barely above a random, untrained body
+    (79–84%). Fine-tuning lets every weight move a little, with a small learning rate, so the body keeps its English
+    while learning to gather the routing-relevant meaning into <code>[CLS]</code>, reaching 93.4%. The head alone,
+    under 1% of the parameters, can't fix features that were never shaped for the task.</p>
+  </div>
+</div>
+
+<hr>
+
+<div class="source">
+<strong>Primary source for this lesson</strong>
+Jay Alammar, <a href="https://jalammar.github.io/illustrated-bert/">The Illustrated BERT, ELMo, and co.</a> Its diagrams
+show the pretraining game, the <code>[CLS]</code> output feeding a classifier, and the "feature extraction" (frozen)
+alternative. Then skim the two primary sources:
+<a href="https://arxiv.org/abs/1810.04805">BERT §3</a> (pretraining and fine-tuning) and
+<a href="https://arxiv.org/abs/1910.01108">DistilBERT §3</a> (what was removed, and why).
+</div>
+
+<div class="ask">
+<strong>Stuck or curious?</strong> Ask your teacher (the agent that wrote this page). For example: "play the
+fill-in-the-blank game with my own sentence", "what does ReLU do in the head?", or "would freezing ever be the right
+choice?"
+</div>
+
+<nav class="course">
+  <span>← <a href="0002-tokenisation.html">Lesson 2</a> · Reference: <a href="../reference/codebase-map.html">Codebase map</a> · <a href="../reference/glossary.html">Glossary</a></span>
+  <span>Next: <a href="0004-training-loop.html">Lesson 4, The training loop</a></span>
+</nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

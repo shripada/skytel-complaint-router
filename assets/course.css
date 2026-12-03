@@ -1,0 +1,138 @@
+/* Shared stylesheet for every lesson and reference sheet in this course. Tufte-leaning: one calm column, notes in the margin. */
+:root {
+  --ink: #1d1b18;
+  --muted: #6b665e;
+  --paper: #fffdf8;
+  --rule: #e4ded2;
+  --accent: #8a3b12;
+  --accent-soft: #f6ebe2;
+  --good: #2f6b3a;
+  --good-soft: #e6f1e7;
+  --bad: #9b2c2c;
+  --bad-soft: #f8e6e6;
+  --code-bg: #f3efe6;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body {
+  margin: 0 auto; padding: 3rem 1.5rem 5rem; max-width: 1080px;
+  font-family: var(--serif); font-size: 19px; line-height: 1.6; color: var(--ink);
+}
+main { max-width: 680px; position: relative; }
+h1 { font-weight: 400; font-size: 2.3rem; line-height: 1.15; margin: 0.2rem 0 0.4rem; }
+h2 { font-weight: 400; font-style: italic; font-size: 1.5rem; margin: 2.8rem 0 0.6rem; }
+h3 { font-weight: 600; font-size: 1.05rem; margin: 1.8rem 0 0.3rem; }
+p, li { margin: 0 0 0.9rem; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.kicker { font-family: var(--sans); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 1.2rem; color: var(--muted); margin-bottom: 2rem; }
+code, kbd { font-family: var(--mono); font-size: 0.82em; background: var(--code-bg); padding: 0.08em 0.35em; border-radius: 3px; }
+pre { font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; background: var(--code-bg); padding: 0.9rem 1rem; border-radius: 4px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+
+/* Margin notes: in the right margin on wide screens, inline boxes on narrow ones and in print. */
+.sidenote { display: block; font-family: var(--sans); font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
+@media (min-width: 1000px) {
+  .sidenote { float: right; clear: right; width: 290px; margin-right: -340px; margin-top: 0.25rem; }
+}
+@media (max-width: 999px) {
+  .sidenote { border-left: 2px solid var(--rule); padding-left: 0.8rem; margin: 0.4rem 0 1rem; }
+}
+
+/* Callouts */
+.key { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 0.8rem 1.1rem; margin: 1.5rem 0; }
+.key p:last-child { margin-bottom: 0; }
+.source { font-family: var(--sans); font-size: 0.9rem; border: 1px solid var(--rule); padding: 0.9rem 1.1rem; border-radius: 4px; margin: 1.5rem 0; }
+.source strong { display: block; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.25rem; }
+.ask { font-family: var(--sans); font-size: 0.9rem; background: var(--code-bg); padding: 0.9rem 1.1rem; border-radius: 4px; margin: 1.5rem 0; }
+
+/* Journey: a numbered pipeline of stages, each tied to a file. */
+.journey { list-style: none; padding: 0; margin: 1.5rem 0; counter-reset: stage; }
+.journey > li { counter-increment: stage; position: relative; padding: 0 0 1.1rem 3rem; border-left: 1px solid var(--rule); margin-left: 1rem; }
+.journey > li::before {
+  content: counter(stage); position: absolute; left: -1rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%;
+  background: var(--paper); border: 1px solid var(--accent); color: var(--accent); font-family: var(--sans); font-size: 0.85rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.journey > li:last-child { border-left-color: transparent; }
+.journey .stage-name { font-weight: 600; }
+.journey .file { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); display: block; }
+.phase { font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 1.6rem 0 0.8rem; }
+
+/* Token chips and small data tables */
+.tokens { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.8rem 0 1.2rem; font-family: var(--mono); font-size: 0.78rem; }
+.tokens span { border: 1px solid var(--rule); border-radius: 3px; padding: 0.1rem 0.4rem; background: #fff; }
+.tokens span.special { border-color: var(--accent); color: var(--accent); }
+.tokens span.piece { background: var(--accent-soft); }
+.tokens span small { display: block; color: var(--muted); font-size: 0.65rem; text-align: center; }
+table { border-collapse: collapse; font-family: var(--sans); font-size: 0.85rem; margin: 1rem 0 1.5rem; width: 100%; }
+th, td { text-align: left; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.win td { font-weight: 600; }
+.bar { display: inline-block; height: 0.6rem; background: var(--accent); vertical-align: middle; border-radius: 1px; }
+
+/* Quiz and recall widgets (driven by assets/quiz.js) */
+.quiz { font-family: var(--sans); font-size: 0.95rem; margin: 1.5rem 0; }
+.question { border: 1px solid var(--rule); border-radius: 6px; padding: 1rem 1.1rem; margin: 0 0 1rem; background: #fff; }
+.question .prompt { font-weight: 600; margin-bottom: 0.7rem; }
+.question .options { display: grid; gap: 0.4rem; }
+.question button.option {
+  font: inherit; text-align: left; padding: 0.55rem 0.8rem; border: 1px solid var(--rule); border-radius: 4px;
+  background: var(--paper); color: var(--ink); cursor: pointer;
+}
+.question button.option:hover:not(:disabled) { border-color: var(--accent); }
+.question button.option.right { background: var(--good-soft); border-color: var(--good); }
+.question button.option.wrong { background: var(--bad-soft); border-color: var(--bad); }
+.question button.option:disabled { cursor: default; }
+.question .why { display: none; margin-top: 0.7rem; font-size: 0.88rem; color: var(--muted); }
+.question.answered .why { display: block; }
+.score { font-family: var(--sans); font-weight: 600; }
+.recall textarea { width: 100%; min-height: 8rem; font: inherit; font-size: 0.95rem; padding: 0.7rem; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+.recall button { font: inherit; margin-top: 0.6rem; padding: 0.5rem 1rem; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 4px; cursor: pointer; }
+.recall .model-answer { display: none; margin-top: 1rem; border-left: 3px solid var(--good); padding: 0.4rem 1rem; background: var(--good-soft); }
+.recall.revealed .model-answer { display: block; }
+
+/* Line chart (assets/linechart.js) */
+figure.linechart { margin: 1.5rem 0; font-family: var(--sans); font-size: 0.82rem; }
+.chart-title { font-weight: 600; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0.3rem 0; color: var(--muted); }
+.chart-key i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 0.4rem; }
+.chart-plot { position: relative; }
+.chart-plot svg { display: block; width: 100%; height: auto; }
+.chart-plot text { font-size: 12px; fill: var(--muted); }
+.chart-plot .grid { stroke: var(--rule); }
+.chart-plot .crosshair { stroke: var(--muted); }
+.chart-tip { display: none; position: absolute; top: 8px; pointer-events: none; background: #fff; border: 1px solid var(--rule); border-radius: 4px; padding: 0.4rem 0.7rem; white-space: nowrap; }
+.chart-tip-x { color: var(--muted); }
+
+/* Confidence-threshold slider (assets/threshold.js) */
+.threshold { font-family: var(--sans); font-size: 0.9rem; border: 1px solid var(--rule); border-radius: 6px; background: #fff; padding: 1rem 1.1rem; margin: 1.5rem 0; }
+.threshold label span { font-weight: 600; }
+.threshold input { display: block; width: 100%; margin: 0.7rem 0 1rem; accent-color: var(--accent); }
+.threshold-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; color: var(--muted); }
+.threshold-results strong { display: block; font-size: 1.3rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Navigation */
+nav.course { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--rule); padding-top: 1rem; margin-top: 3rem; }
+
+/* Reference sheets: denser, two columns on wide screens */
+body.reference main { max-width: none; }
+.cols { columns: 2 320px; column-gap: 2.5rem; }
+.cols > * { break-inside: avoid; }
+dl.glossary dt { font-weight: 600; margin-top: 0.9rem; }
+dl.glossary dd { margin: 0.1rem 0 0; font-size: 0.92rem; }
+dl.glossary dd .in-repo { font-family: var(--sans); font-size: 0.75rem; color: var(--muted); display: block; }
+
+@media print {
+  body { font-size: 11.5pt; padding: 0; max-width: none; }
+  main { max-width: none; }
+  .quiz, .threshold, .recall button, nav.course { display: none; }
+  .recall .model-answer { display: block; }
+  a { color: var(--ink); }
+  h2 { break-after: avoid; }
+}

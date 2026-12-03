@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 6 · Shrinking the model</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 6 · BERT fine-tuning with the SkyTel Complaint Router</p>
+<h1>Shrinking the model</h1>
+<p class="lede">The trained model is 268 MB, and the app's version is 67 MB. By the end of this page you can explain where the
+other 201 MB went, and what it cost.</p>
+
+<h2>Why size matters here</h2>
+
+<p>The router runs inside the browser, so each user has to download the model before they can use it. On a 20 Mbps
+connection, 268 MB takes about 107 seconds and 67 MB takes about 27.</p>
+
+<p>The notebook gets there in two steps: <strong>export</strong> the model, then <strong>quantise</strong> it.</p>
+
+<h2>Step 1: export to ONNX</h2>
+
+<p>We trained in PyTorch, a Python library that the app doesn't have. <strong>ONNX</strong> is a file format that stores the
+model's weights together with the list of calculations to run on them. Any program that reads ONNX can then run the model
+without PyTorch.</p>
+
+<pre><code>torch.onnx.export(model, …, "model.onnx")      # 268 MB</code></pre>
+
+<p>Exporting doesn't shrink anything. The model has 67 million weights, each stored as a 32-bit number, which is 4 bytes.
+67 million × 4 bytes = 268 MB.</p>
+
+<h2>Step 2: quantise to 8 bits</h2>
+
+<pre><code>quantize_dynamic("model.onnx", "model_quantized.onnx",
+                 weight_type=QuantType.QInt8)  # 67 MB</code></pre>
+
+<p>Quantising stores each weight in 1 byte instead of 4. One byte can hold only 256 different values, so each weight is
+rounded to the nearest one available.</p>
+
+<p>The trick is to keep one extra number for each table of weights, called the <strong>scale</strong>. The file stores small
+whole numbers, and the scale turns them back into weights:</p>
+
+<div class="key"><p>weight ≈ stored number × scale</p></div>
+
+<p>These are real values from the last layer of the app's model, where the scale is 0.000637:</p>
+
+<table>
+  <thead><tr><th class="num">Stored number (1 byte)</th><th class="num">× scale = weight used</th></tr></thead>
+  <tbody>
+    <tr><td class="num">−74</td><td class="num">−0.0471</td></tr>
+    <tr><td class="num">18</td><td class="num">0.0115</td></tr>
+    <tr><td class="num">−45</td><td class="num">−0.0287</td></tr>
+    <tr><td class="num">−19</td><td class="num">−0.0121</td></tr>
+  </tbody>
+</table>
+
+<span class="sidenote">Some tables, such as the word embeddings, also store a <em>zero point</em>, which is subtracted before
+multiplying. A few small weights (62,255 of 67 million) stay at 32 bits.</span>
+
+<p>In this layer, rounding moves a weight by at most half the scale, about 0.0003.</p>
+
+<h2>Predict first: what did it cost?</h2>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "The 32-bit model gets 327 of the 350 test complaints right. After rounding almost every weight, how many more mistakes does it make?",
+   "options": ["1 more mistake", "10 more mistakes", "35 more mistakes", "88 more mistakes"],
+   "why": "It gets 326 right instead of 327. Accuracy goes from 93.4% to 93.1%."}
+]
+</script></div>
+
+<table>
+  <thead><tr><th>Model</th><th class="num">Size</th><th class="num">Test accuracy</th></tr></thead>
+  <tbody>
+    <tr><td>32-bit ONNX</td><td class="num">268 MB</td><td class="num">93.4%</td></tr>
+    <tr class="win"><td>8-bit ONNX (what the app runs)</td><td class="num">67 MB</td><td class="num">93.1%</td></tr>
+  </tbody>
+</table>
+
+<p>The cost is small because the answer is whichever queue scores highest. Rounding nudges all 7 scores a little, but the
+winner is usually far enough ahead to stay the winner.</p>
+
+<p>That isn't guaranteed for every model, so the notebook runs the test set again after shrinking. Always test the version
+you ship.</p>
+
+<h2>Why "dynamic"?</h2>
+
+<p>The numbers flowing through the model also get rounded, and they change with every complaint. <em>Dynamic</em>
+quantisation works out their scale while the model runs. ONNX Runtime recommends it for transformer models
+(<a href="https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html">docs</a>).</p>
+
+<p>This probably explains a puzzle from <a href="0005-judging-the-model.html">Lesson 5</a>, where the 8-bit model got 326
+right in batches of 64 but 327 one at a time. Complaints in the same batch share a scale, so each one is rounded slightly
+differently than it would be alone.</p>
+
+<h2>Check yourself</h2>
+<p>The last two questions revisit earlier lessons.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "The scale is 0.000637. Which whole number is stored for a weight of 0.0300?",
+   "options": ["47", "30", "19", "12"],
+   "why": "0.0300 ÷ 0.000637 is 47.1, which rounds to 47."},
+  {"q": "Why is the 8-bit file about 67 MB?",
+   "options": ["One byte per weight", "One bit per weight", "Four bytes per weight", "Eight bytes per weight"],
+   "why": "8 bits make 1 byte, and there are 67 million weights."},
+  {"q": "What does exporting to ONNX do?",
+   "options": ["Lets it run without PyTorch", "Makes the file much smaller", "Trains it on more complaints", "Removes its least useful layers"],
+   "why": "Export changes the format. Quantising is the step that shrinks the file."},
+  {"q": "Review: which data should you use to choose a confidence threshold?",
+   "options": ["The validation set", "The test set", "The training set", "The whole dataset"],
+   "why": "Choose on the validation set, and keep the test set for one final score (Lesson 5)."},
+  {"q": "Review: how much of the model is the new classification head?",
+   "options": ["Under 1%", "About 10%", "About 50%", "Over 90%"],
+   "why": "The head has 595,975 of the 67 million weights. The rest is the pretrained body (Lesson 3)."}
+]
+</script></div>
+
+<h2>Say it in your own words</h2>
+<p>A classmate asks: "Why would you ship a less precise model on purpose?" Answer in 3–4 sentences, using the file sizes and
+the accuracy.</p>
+
+<div class="recall">
+  <textarea placeholder="Write your explanation here (it isn't saved)…"></textarea>
+  <button>Show a model answer</button>
+  <div class="model-answer">
+    <p>Every user has to download the model, so size matters. Storing each weight in 1 byte instead of 4 cuts the file from
+    268 MB to 67 MB. The weights are slightly rounded, but the highest-scoring queue rarely changes: test accuracy went from
+    93.4% to 93.1%, one more mistake in 350. We know that because we tested the small version too.</p>
+  </div>
+</div>
+
+<div class="source">
+<strong>Primary source for this lesson</strong>
+<a href="https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html">ONNX Runtime, "Quantize ONNX
+models"</a>. Read the overview and the section on choosing between dynamic and static quantisation.
+</div>
+
+<div class="ask">
+<strong>Stuck or curious?</strong> Ask your teacher (the agent that wrote this page). For example: "what is the zero point
+for?" or "what happens with 4 bits instead of 8?"
+</div>
+
+<nav class="course">
+  <span>← <a href="0005-judging-the-model.html">Lesson 5</a> · Reference: <a href="../reference/codebase-map.html">Codebase map</a> · <a href="../reference/glossary.html">Glossary</a></span>
+  <span>Next: <a href="0007-running-in-the-browser.html">Lesson 7, Running in the browser</a> →</span>
+</nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

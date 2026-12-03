@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5 · Judging the model honestly</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 5 · BERT fine-tuning with the SkyTel Complaint Router</p>
+<h1>Judging the model honestly</h1>
+<p class="lede">The router is right 93% of the time. By the end of this page you can say what that number hides, and
+explain how to decide which answers a person should check.</p>
+
+<h2>Which mistakes?</h2>
+
+<p>We ran the app's model on all 350 test complaints. It got 327 right and 23 wrong. Here is how each queue did:</p>
+
+<span class="sidenote">The notebook reports 93.1%, which is 326 right. It sends complaints through in batches of 64. We
+sent them one at a time, and the total changed by one. Script and log: <code>experiments/evaluate.py</code>,
+<code>experiments/evaluate.log</code>.</span>
+
+<table>
+  <thead><tr><th>Queue</th><th class="num">Found, of its 50 complaints</th><th class="num">Complaints sent to it</th><th class="num">Of those, correct</th></tr></thead>
+  <tbody>
+    <tr><td>Network</td><td class="num">48</td><td class="num">48</td><td class="num">100%</td></tr>
+    <tr class="win"><td>Mobile data</td><td class="num">49</td><td class="num">60</td><td class="num">82%</td></tr>
+    <tr><td>Recharge &amp; plan</td><td class="num">44</td><td class="num">44</td><td class="num">100%</td></tr>
+    <tr><td>Billing</td><td class="num">48</td><td class="num">53</td><td class="num">91%</td></tr>
+    <tr><td>SIM &amp; porting</td><td class="num">49</td><td class="num">54</td><td class="num">91%</td></tr>
+    <tr><td>Broadband</td><td class="num">45</td><td class="num">46</td><td class="num">98%</td></tr>
+    <tr><td>Customer care</td><td class="num">44</td><td class="num">45</td><td class="num">98%</td></tr>
+  </tbody>
+</table>
+
+<p>The "found" column gives <strong>recall</strong>: the share of a queue's complaints that the model finds. The last
+column is <strong>precision</strong>: how often the model is right when it picks that queue.</p>
+
+<p>Mobile data has excellent recall, 49 out of 50. But 11 of the 60 complaints sent there belong to other teams. That is
+almost half of all the mistakes. One of them is "home net slow", which should have gone to Broadband.</p>
+
+<h2>Predict first: does the safety net work?</h2>
+
+<p>The app's first version asked a person to check any answer the model was less than 60% sure of (<code>CHECK_BELOW</code> in
+<code>src/queues.js</code>). Choose an answer before you scroll on.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "The model makes 23 mistakes on the test set. How many did the 60% rule catch?",
+   "options": ["5 mistakes", "12 mistakes", "18 mistakes", "23 mistakes"],
+   "why": "Only 5. The other 18 went to the wrong team with no warning, because the model was at least 60% sure of them."}
+]
+</script></div>
+
+<p>Now move the threshold yourself. Try to catch at least 15 mistakes with as little checking as you can.</p>
+
+<div class="threshold"><script type="application/json">
+{"start": 40,
+ "right": {"44": 1, "51": 1, "53": 1, "55": 1, "57": 2, "59": 1, "63": 1, "70": 1, "71": 1, "73": 1, "74": 1, "76": 1, "78": 2, "83": 1, "88": 1, "90": 1, "91": 2, "93": 1, "94": 2, "95": 2, "96": 11, "97": 25, "98": 104, "99": 162},
+ "wrong": {"39": 1, "43": 1, "45": 1, "48": 1, "55": 1, "67": 1, "75": 1, "80": 1, "81": 1, "82": 2, "83": 1, "87": 1, "88": 1, "89": 1, "94": 2, "97": 4, "99": 2}}
+</script></div>
+
+<table>
+  <thead><tr><th class="num">Check below</th><th class="num">Checked by a person</th><th class="num">Mistakes caught</th><th class="num">Mistakes sent on</th></tr></thead>
+  <tbody>
+    <tr><td class="num">60% (first version)</td><td class="num">12</td><td class="num">5</td><td class="num">18</td></tr>
+    <tr><td class="num">80%</td><td class="num">22</td><td class="num">7</td><td class="num">16</td></tr>
+    <tr class="win"><td class="num">90% (the app now)</td><td class="num">32</td><td class="num">15</td><td class="num">8</td></tr>
+    <tr><td class="num">99%</td><td class="num">186</td><td class="num">21</td><td class="num">2</td></tr>
+  </tbody>
+</table>
+
+<p>At 90%, people check 32 complaints instead of 12 and catch three times as many mistakes. At 99%, they check more than
+half the inbox. The right threshold depends on what a misrouted complaint costs, compared with a minute of someone's
+time.</p>
+
+<h2>"90% sure" is not a promise</h2>
+
+<p>Confidence is the softmax score of the top queue. Nothing forces it to match how often the model is right. When this
+model was between 60% and 90% sure, it was right for only 10 of 20 complaints. Modern neural networks often have this
+problem (<a href="https://arxiv.org/abs/1706.04599">Guo et al., 2017</a>).</p>
+
+<p>Some mistakes are beyond any sensible threshold. "ONT shows 'LOS' and internet is gone" is a Broadband fault. The model
+sent it to Mobile data, 99% sure.</p>
+
+<h2>Don't choose with the test set</h2>
+
+<p>Because of this table, the app now uses <code>CHECK_BELOW = 0.9</code>. Treat that as provisional. We found 90% by
+looking at the test set, so it may suit these 350 complaints better than the next 350. Picking the best learning rate from the tables in
+<a href="0004-training-loop.html">Lesson 4</a> would have the same problem.</p>
+
+<p>The fix is a third group of complaints, the <strong>validation set</strong>. Use it to make choices, and keep the test
+set for one final score. The notebook doesn't have one. To add it, set aside some of the training complaints.</p>
+
+<div class="key">
+<p><strong>Train</strong> on one set, <strong>choose</strong> on a second, <strong>report</strong> on a third.</p>
+</div>
+
+<p>One more limit: an LLM wrote both the training and the test complaints. Real customers may write differently, so 93%
+is not yet a score for real complaints.</p>
+
+<h2>Check yourself</h2>
+<p>The last two questions revisit earlier lessons.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "60 complaints went to Mobile data, and 11 of them belong elsewhere. Which number does this lower?",
+   "options": ["Mobile data's precision", "Mobile data's recall", "The training loss", "The learning rate"],
+   "why": "Precision asks: when the model says Mobile data, how often is it right? Here, 49 of 60, or 82%."},
+  {"q": "You raise the threshold from 60% to 90%. What happens?",
+   "options": ["More checking, fewer missed mistakes", "Less checking, fewer missed mistakes", "More checking, more missed mistakes", "Less checking, more missed mistakes"],
+   "why": "More answers fall below the line, so people check more of them and catch more mistakes."},
+  {"q": "You try five learning rates and report the best test accuracy. What is the problem?",
+   "options": ["The reported score is optimistic", "The training loss is meaningless", "The final model is slower", "The tokeniser is less accurate"],
+   "why": "You chose the winner because it did well on those exact complaints. Choose on a validation set, then test once."},
+  {"q": "Review: a model guesses blindly between 7 queues. What is its loss?",
+   "options": ["About 1.95", "About 0.14", "About 0.69", "About 7.00"],
+   "why": "−ln(1/7) is 1.95 (Lesson 4)."},
+  {"q": "Review: why does max_tokens = 64 never cut off a complaint here?",
+   "options": ["No complaint is that long", "The model ignores that limit", "Padding makes every complaint shorter", "Hinglish always needs fewer tokens"],
+   "why": "The longest complaint has 29 tokens (Lesson 2)."}
+]
+</script></div>
+
+<h2>Say it in your own words</h2>
+<p>Imagine the app still used the 60% rule. SkyTel's operations manager says: "It's 93% accurate and it flags anything it's unsure about, so the rest must be
+right." Reply in 3–4 sentences, using two numbers from this page.</p>
+
+<div class="recall">
+  <textarea placeholder="Write your explanation here (it isn't saved)…"></textarea>
+  <button>Show a model answer</button>
+  <div class="model-answer">
+    <p>On 350 test complaints the model made 23 mistakes, and the "unsure" flag caught only 5 of them. The other 18 would go
+    to the wrong team with no warning, because the model can be confident and wrong. Flagging anything below 90% would have
+    caught 15, with people checking 32 complaints instead of 12. We should confirm that on new, real complaints before we
+    rely on it.</p>
+  </div>
+</div>
+
+<div class="source">
+<strong>Primary source for this lesson</strong>
+<a href="https://scikit-learn.org/stable/modules/cross_validation.html">scikit-learn, "Cross-validation: evaluating estimator
+performance"</a>. Read the introduction. It explains how knowledge of the test set leaks into a model, and what to do when
+you have too little data for a separate validation set.
+</div>
+
+<div class="ask">
+<strong>Stuck or curious?</strong> Ask your teacher (the agent that wrote this page). For example: "show me all 23 mistakes"
+or "add a validation set to the notebook and choose the threshold properly".
+</div>
+
+<nav class="course">
+  <span>← <a href="0004-training-loop.html">Lesson 4</a> · Reference: <a href="../reference/codebase-map.html">Codebase map</a> · <a href="../reference/glossary.html">Glossary</a></span>
+  <span>Next: <a href="0006-shrinking-the-model.html">Lesson 6, Shrinking the model</a> →</span>
+</nav>
+
+</main>
+<script src="../assets/threshold.js"></script>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · One complaint's journey through the SkyTel router</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 1 · BERT fine-tuning with the SkyTel Complaint Router</p>
+<h1>One complaint's journey</h1>
+<p class="lede">By the end of this page you can follow a single customer complaint from the words they typed to the
+team queue it lands in, and name the file and the idea behind every step. Allow about 15 minutes.</p>
+
+<h2>The job</h2>
+
+<p>SkyTel is a made-up telecom operator. Complaints arrive as free text, in English or Hinglish, and each one must go
+to one of <strong>7 team queues</strong>: Network, Mobile data, Recharge &amp; plan, Billing, SIM &amp; porting,
+Broadband, Customer care. This is ordinary <em>text classification</em>, the same shape as the positive/negative
+sentiment task in Lab W08-B, but with 7 labels instead of 2.</p>
+
+<p>You already know one way to do this. Count the words in each complaint, then let Naïve Bayes learn which words
+point to which queue. The repo does exactly that, as the baseline. The rest of the repo does it a second way, with
+<em>fine-tuning</em>.</p>
+
+<h2>The one big idea: borrow, then specialise</h2>
+
+<span class="sidenote">DistilBERT is a smaller copy of Google's BERT, trained to imitate it. It is 40% smaller and 60%
+faster, and it keeps 97% of BERT's language-understanding performance.
+<a href="https://arxiv.org/abs/1910.01108">Sanh et al., 2019</a></span>
+
+<p>Naïve Bayes starts from nothing. Every word it knows, it learned from our 1,178 training complaints.</p>
+
+<p>DistilBERT does not start from nothing. Before this repo touched it, it had already been <strong>pretrained</strong>
+on English Wikipedia and a large collection of books (<a href="https://arxiv.org/abs/1910.01108">Sanh et al.</a>). The
+pretraining task is to hide words in a sentence and predict them from the words on both sides
+(<a href="https://arxiv.org/abs/1810.04805">Devlin et al., 2018</a>). Doing that billions of times leaves the model with a
+general sense of English. It knows that "signal" and "network" are related, and that "not working since Monday"
+describes a problem. It knows nothing about SkyTel or its queues.</p>
+
+<p><strong>Fine-tuning</strong> is the second step, and it is the step this repo performs. We bolt a new, untrained
+top layer onto the model with one output per queue. Then we keep training the whole model on our own labelled
+complaints. Here is the line in <code>training/make_notebook.py</code> that does the bolting on:</p>
+
+<pre><code>model = AutoModelForSequenceClassification.from_pretrained(
+    "distilbert-base-uncased",          # the borrowed, pretrained model
+    num_labels=len(queue_names),        # a new top layer with 7 outputs
+    ...)</code></pre>
+
+<div class="key">
+<p><strong>Pretraining</strong> is done once, by someone else, on billions of words, at great cost.
+<strong>Fine-tuning</strong> is what we do: a few minutes of training on 1,178 labelled complaints. We borrow the
+language knowledge and only have to teach the task. This is <em>transfer learning</em>.</p>
+</div>
+
+<h2>The map: seven steps, two phases</h2>
+
+<p>Every file in the repo belongs to one of these steps. The first five run once, in Python, to make the model.
+The last two run in JavaScript every time someone routes a complaint.</p>
+
+<div class="phase">Phase A · Making the model (Python, run once)</div>
+<ol class="journey">
+  <li><span class="stage-name">Write and split the data.</span>
+    About 1,500 made-up complaints, one per line, about 10% in Hinglish. Of these, 50 per queue (350 in all) are set
+    aside as a test set the model never trains on. The remaining 1,178 are for training.
+    <span class="file">data/raw/&lt;queue&gt;.txt → data/split.py → data/train.csv, data/test.csv</span></li>
+  <li><span class="stage-name">Set the bar with Naïve Bayes.</span>
+    Count words and word pairs, then fit Naïve Bayes. It scores <strong>89.1%</strong> on the test set. Anything
+    fancier has to beat this.
+    <span class="file">training/train.ipynb · section 2</span></li>
+  <li><span class="stage-name">Fine-tune DistilBERT.</span>
+    Split each complaint into tokens, add the 7-output layer, and train on the 1,178 complaints. Training makes 4
+    passes over the data, takes 16 complaints at a time and uses at most 64 tokens per complaint.
+    <span class="file">training/train.ipynb · section 3</span></li>
+  <li><span class="stage-name">Test on complaints it has never seen.</span>
+    The fine-tuned model scores <strong>93.4%</strong> on the same 350 test complaints.
+    <span class="file">training/train.ipynb · section 4</span></li>
+  <li><span class="stage-name">Shrink it for the browser.</span>
+    Convert the model to ONNX, a portable format that other programs can run. Then store its weights as 8-bit
+    integers instead of 32-bit decimals (<em>quantisation</em>). The result is 67 MB and scores
+    <strong>93.1%</strong>.
+    <span class="file">training/train.ipynb · sections 5–6 → model/</span></li>
+</ol>
+
+<div class="phase">Phase B · Using the model (JavaScript, for every complaint)</div>
+<ol class="journey" start="6" style="counter-reset: stage 5">
+  <li><span class="stage-name">Load the model in the browser.</span>
+    The library transformers.js loads <code>model/</code> and runs it inside the user's browser tab, on a
+    background thread so the page doesn't freeze. There is no server, so a complaint never leaves the device.
+    <span class="file">src/model-worker.js</span></li>
+  <li><span class="stage-name">Show the answer.</span>
+    The page shows the top queue, how sure the model is, and a "needs a person to check" flag when it is less than
+    90% sure.
+    <span class="file">src/useRouter.js · src/App.jsx · src/queues.js (CHECK_BELOW = 0.9)</span></li>
+</ol>
+
+<h2>Follow one complaint, with real numbers</h2>
+
+<p>These values come from running the repo's own 8-bit model on one of the app's example complaints:</p>
+
+<p><em>"signal nahi hai ghar pe teen din se, call hi nahi lag raha"</em><br>
+<span style="color:var(--muted)">("No signal at home for three days, calls aren't connecting.")</span></p>
+
+<h3>a. The tokeniser cuts it into 21 pieces</h3>
+
+<span class="sidenote">Ringed pieces are special markers the tokeniser adds. Shaded pieces are fragments of words that
+are not in DistilBERT's English vocabulary. Lesson 2 is entirely about this step.</span>
+
+<div class="tokens">
+  <span class="special">[CLS]</span><span>signal</span><span>nah</span><span class="piece">##i</span><span>hai</span>
+  <span>g</span><span class="piece">##har</span><span>pe</span><span>teen</span><span>din</span><span>se</span><span>,</span>
+  <span>call</span><span>hi</span><span>nah</span><span class="piece">##i</span><span>la</span><span class="piece">##g</span>
+  <span>ra</span><span class="piece">##ha</span><span class="special">[SEP]</span>
+</div>
+
+<p>Each piece becomes a number from a fixed vocabulary of 30,522 entries (so "signal" is 4742). The model only ever
+sees those numbers. Notice what happens to the Hinglish words. "ghar" (home) is not in the English vocabulary, so it
+is split into pieces that are, "g" + "##har". Nothing gets thrown away, which is part of why fine-tuning works on
+Hinglish at all.</p>
+
+<h3>b. The model gives each queue a raw score</h3>
+
+<p>The token numbers pass through DistilBERT's 6 layers and then the new top layer. Out come 7 raw scores, one per
+queue, called <strong>logits</strong>. A higher score means the model leans more towards that queue.</p>
+
+<table>
+  <thead><tr><th>Queue</th><th class="num">Raw score (logit)</th><th class="num">Probability</th><th></th></tr></thead>
+  <tbody>
+    <tr class="win"><td>Network</td><td class="num">5.49</td><td class="num">99.3%</td><td><span class="bar" style="width:99px"></span></td></tr>
+    <tr><td>Customer care</td><td class="num">−0.75</td><td class="num">0.2%</td><td></td></tr>
+    <tr><td>Billing</td><td class="num">−1.10</td><td class="num">0.1%</td><td></td></tr>
+    <tr><td>Broadband</td><td class="num">−1.37</td><td class="num">0.1%</td><td></td></tr>
+    <tr><td>SIM &amp; porting</td><td class="num">−1.43</td><td class="num">0.1%</td><td></td></tr>
+    <tr><td>Mobile data</td><td class="num">−1.63</td><td class="num">0.1%</td><td></td></tr>
+    <tr><td>Recharge &amp; plan</td><td class="num">−1.84</td><td class="num">0.1%</td><td></td></tr>
+  </tbody>
+</table>
+
+<h3>c. Softmax turns scores into probabilities</h3>
+
+<span class="sidenote">Check it yourself: e<sup>5.49</sup> ≈ 242.3, and the other six exponentials add up to about 1.65,
+so 242.3 ÷ 243.9 ≈ 0.993.</span>
+
+<p>Raw scores can be any number, so they are hard to read. <strong>Softmax</strong> fixes that: raise <em>e</em> to
+each score, then divide each result by their total. The 7 results are all positive and add up to 100%. The app then
+shows <em>"Send to Network · 99% sure"</em>. Since 99% is well above the 90% threshold, no person needs to check
+it.</p>
+
+<h2>The scoreboard</h2>
+
+<table>
+  <thead><tr><th>Model</th><th class="num">Test accuracy (350 unseen complaints)</th></tr></thead>
+  <tbody>
+    <tr><td>Naïve Bayes (word and word-pair counts)</td><td class="num">89.1%</td></tr>
+    <tr class="win"><td>Fine-tuned DistilBERT</td><td class="num">93.4%</td></tr>
+    <tr><td>… shrunk to 8-bit ONNX, 67 MB (what the app runs)</td><td class="num">93.1%</td></tr>
+  </tbody>
+</table>
+
+<p>Two things to notice. First, the borrowed language knowledge is worth about 4 points over a strong word-counting
+baseline. Second, storing every weight in 8 bits instead of 32 costs only 0.3 points. That small loss buys a model
+small enough to download into a browser tab.</p>
+
+<hr>
+
+<h2>Check yourself</h2>
+<p>Answer from memory first; look back only after you've committed to an answer.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "Before this repo fine-tunes it, what does distilbert-base-uncased already know?",
+   "options": ["General English, nothing about telecom", "Telecom words, but not English", "The seven SkyTel queue labels", "Nothing; every weight starts random"],
+   "why": "It was pretrained on English Wikipedia and books by predicting hidden words. It knows the language but not the task. The queue labels only arrive with the new top layer."},
+  {"q": "What does fine-tuning do to DistilBERT in this repo?",
+   "options": ["Adds a 7-output layer, nudges everything", "Adds Hinglish words to its vocabulary", "Replaces its weights with SkyTel rules", "Trains only the tokenizer on complaints"],
+   "why": "A new top layer with one output per queue is added. Then the optimizer updates <code>model.parameters()</code>, which means every weight, not just the new layer. The vocabulary never changes."},
+  {"q": "Why does the notebook train Naïve Bayes before DistilBERT?",
+   "options": ["It sets the baseline to beat", "BERT uses its predictions as input", "It cleans the data for BERT", "The browser app runs it instead"],
+   "why": "The two models are completely separate. Naïve Bayes answers the question \"is the bigger model worth it?\" Here it is: 93.4% against 89.1%."},
+  {"q": "The tokeniser turns the Hinglish word \"ghar\" into \"g\" + \"##har\". Why?",
+   "options": ["Its English vocabulary lacks the word", "Hinglish lines were cut during splitting", "Quantisation broke the word in two", "Every word is split into letters"],
+   "why": "The vocabulary is fixed at 30,522 English-based pieces. When a word isn't in it, the word is built from smaller pieces that are, and \"##\" marks a piece that continues a word."},
+  {"q": "The network queue gets a raw score of 5.49. What turns the 7 raw scores into \"99% network\"?",
+   "options": ["Softmax turns scores into probabilities", "Tokenizer counts matching queue words", "Naïve Bayes re-ranks the scores", "Quantisation rounds them to percentages"],
+   "why": "Softmax raises e to each score and divides by the total, so the 7 outputs become positive and add up to 1."},
+  {"q": "Shrinking the model to 8-bit numbers changed test accuracy from 93.4% to …",
+   "options": ["93.1%, slightly lower", "89.1%, much lower", "95.2%, slightly higher", "71.4%, much lower"],
+   "why": "Storing weights as 8-bit integers loses a little precision. It cost 0.3 points and made the model about 4× smaller, 67 MB."},
+  {"q": "Where does the model run when a SkyTel agent clicks \"Route it\"?",
+   "options": ["Inside the user's browser tab", "On a Hugging Face server", "On SkyTel's Python training server", "In the Colab notebook's GPU"],
+   "why": "<code>src/model-worker.js</code> runs it in a Web Worker in the browser. Hugging Face only <em>hosts the files</em> for download, and nothing a user types is sent anywhere."}
+]
+</script></div>
+
+<h2>Say it in your own words</h2>
+<p>The real goal is to be able to explain this. Write 4–5 sentences for a classmate who knows Naïve Bayes but has never
+heard of BERT, explaining how this repo turns DistilBERT into a complaint router and where it runs. Write
+first, then compare.</p>
+
+<div class="recall">
+  <textarea placeholder="Write your explanation here (it isn't saved)…"></textarea>
+  <button>Show a model answer</button>
+  <div class="model-answer">
+    <p>Naïve Bayes learns only from our 1,178 complaints, by counting words. DistilBERT arrives already pretrained on
+    Wikipedia and books, so it already understands general English. We add a new top layer with one output per
+    queue and train the whole model for a few passes on our labelled complaints. That is fine-tuning, and it lifts
+    test accuracy from 89.1% to 93.4%. We then shrink it to 8-bit numbers (67 MB, 93.1%) so that it runs inside the
+    browser. Complaints never leave the user's device.</p>
+  </div>
+</div>
+
+<hr>
+
+<div class="source">
+<strong>Primary source for this lesson</strong>
+<a href="https://huggingface.co/learn/llm-course/chapter3/1">Hugging Face LLM Course, Chapter 3: Fine-tuning a pretrained model</a>.
+This is the same recipe as our notebook, with a 2-label task. Read the introduction and
+<a href="https://huggingface.co/learn/llm-course/chapter3/4">"A full training"</a>, whose plain PyTorch loop
+matches <code>training/make_notebook.py</code> almost line for line.
+For pictures of pretraining vs fine-tuning, see Jay Alammar's
+<a href="https://jalammar.github.io/illustrated-bert/">The Illustrated BERT</a>.
+</div>
+
+<div class="ask">
+<strong>Stuck or curious?</strong> Ask your teacher (the agent that wrote this page) anything. For example: "why
+does it need a new top layer at all?", "what would happen with 1 pass instead of 4?", or "show me the line where
+softmax happens in the app". No question is too small.
+</div>
+
+<nav class="course">
+  <span>Reference: <a href="../reference/codebase-map.html">Codebase map</a> · <a href="../reference/glossary.html">Glossary</a></span>
+  <span>Next: <a href="0002-tokenisation.html">Lesson 2, How words become numbers</a></span>
+</nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+Downloading onnxruntime (21.5MiB)
+ Downloaded onnxruntime
+Installed 26 packages in 164ms
+8-bit accuracy, batch 64: 93.1% (326/350)
+8-bit accuracy, batch 1: 93.4% (327/350)
+
+Recall / precision per queue
+  network        recall  96%  precision 100%  predicted 48
+  mobile_data    recall  98%  precision  82%  predicted 60
+  recharge_plan  recall  88%  precision 100%  predicted 44
+  billing        recall  96%  precision  91%  predicted 53
+  sim_porting    recall  98%  precision  91%  predicted 54
+  broadband      recall  90%  precision  98%  predicted 46
+  customer_care  recall  88%  precision  98%  predicted 45
+
+Confusion (rows = correct, columns = predicted) ['network', 'mobile_data', 'recharge_plan', 'billing', 'sim_porting', 'broadband', 'customer_care']
+  network        [48, 0, 0, 0, 1, 0, 1]
+  mobile_data    [0, 49, 0, 0, 0, 1, 0]
+  recharge_plan  [0, 3, 44, 2, 1, 0, 0]
+  billing        [0, 1, 0, 48, 1, 0, 0]
+  sim_porting    [0, 0, 0, 1, 49, 0, 0]
+  broadband      [0, 4, 0, 0, 1, 45, 0]
+  customer_care  [0, 3, 0, 2, 1, 0, 44]
+
+Threshold: flagged / wrong answers flagged / wrong answers let through
+   0.5  flagged   5  caught  4 of 23  missed 19  accuracy unflagged 94.5%
+   0.6  flagged  12  caught  5 of 23  missed 18  accuracy unflagged 94.7%
+   0.7  flagged  14  caught  6 of 23  missed 17  accuracy unflagged 94.9%
+   0.8  flagged  22  caught  7 of 23  missed 16  accuracy unflagged 95.1%
+   0.9  flagged  32  caught 15 of 23  missed  8  accuracy unflagged 97.5%
+  0.95  flagged  40  caught 17 of 23  missed  6  accuracy unflagged 98.1%
+  0.99  flagged 186  caught 21 of 23  missed  2  accuracy unflagged 98.8%
+
+Confidence bands (how often it is right)
+  0-0.6: n 12, mean confidence 50.9%, right 58.3%
+  0.6-0.9: n 20, mean confidence 78.8%, right 50.0%
+  0.9-0.97: n 21, mean confidence 95.1%, right 90.5%
+  0.97-1.01: n 297, mean confidence 98.9%, right 98.0%
+
+Wrong answers, most confident first
+  0.992  broadband -> mobile_data: work from home hai aur ghar ka net band hai
+  0.992  broadband -> mobile_data: ONT shows 'LOS' and internet is gone.
+  0.979  broadband -> mobile_data: My ONT device shows all lights green but no internet.
+  0.978  billing -> mobile_data: Data overage charged at ₹10 per MB, I didn't know about this.
+  0.978  recharge_plan -> mobile_data: The daily 2 GB data in my plan is showing only 1.5 GB.
+  0.975  broadband -> mobile_data: home net slow
+  0.946  customer_care -> mobile_data: I need someone who can actually solve problems, not read scripts.
+  0.941  recharge_plan -> billing: I paid for annual plan in January, now it says expired in October.
+  0.893  customer_care -> billing: ticket 15 din se pending hai, koi update nahi
+  0.881  recharge_plan -> mobile_data: Data from my plan is not getting reset daily.
+  0.872  customer_care -> sim_porting: I demand a proper response, not copy-paste replies.
+  0.833  mobile_data -> broadband: Speed is slow on 5G, fast on Wi-Fi. Same location.
+  0.829  recharge_plan -> billing: Your app charged me but the plan says 'payment failed, try again'.
+  0.821  sim_porting -> billing: I want to know how many SIMs are issued on my Aadhaar.
+  0.811  recharge_plan -> mobile_data: Can I move my unused data to the next recharge? The app says no.
+  0.804  network -> sim_porting: When I call anyone it says the number does not exist, which is wrong.
+  0.758  customer_care -> mobile_data: Online chat agent keeps disconnecting.
+  0.671  billing -> sim_porting: I need a corrected invoice, the company name is wrong.
+  0.558  broadband -> sim_porting: naya connection 3 hafte se pending hai
+  0.481  recharge_plan -> sim_porting: Request you to restore my plan validity as per the plan I purchased.
+  0.452  customer_care -> mobile_data: har baar alag jawab dete ho aap log
+  0.432  network -> customer_care: basement mein jaate hi network gayab, parking mein phas gaya
+  0.398  customer_care -> billing: Hindi/English IVR only, no option for Tamil.
+
+Naive Bayes 89.1%. Only DistilBERT right 32, only NB right 17, both wrong 6
+exact McNemar p = 0.0444
+95% interval 90.3% to 95.6%
+
+Nearest training complaint (tf-idf cosine): share over .9/.8/.7/.6: [0, 0, 0, 10]
+  accuracy where nearest > 0.6: 80.0% (n 10), otherwise 93.8%
+  accuracy where nearest > 0.5: 96.2% (n 53), otherwise 92.9%
+  0.66  auto debit se do baar paisa kat gaya bill ka  <-  do baar paisa kat gaya ek hi recharge ka
+  0.64  Streaming cricket is impossible with this data speed.  <-  Live streaming on mobile data is impossible with SkyTel.
+  0.64  Prepaid to postpaid conversion done but SIM shows prepaid.  <-  I want to move my prepaid number to postpaid.
+  0.64  Fibre installation done but service not activated.  <-  Broadband installation done, but wrong plan activated.
+  0.63  eSIM disappeared after a software update.  <-  Signal disappeared after I updated my phone software. Other SIM fine. Please check network side.
+  0.62  Bill shows charges on my account for a number that's not mine.  <-  My bill contains charges for an old number that's not mine.
+  0.62  I got a new SIM but my old number wasn't transferred to it.  <-  I was transferred to a number that doesn't work.
+  0.61  SkyTel customer care is unreachable from other networks.  <-  My number is not reachable for callers from other networks.
+  0.61  My ONT device shows all lights green but no internet.  <-  Router lights all fine but no internet.
+  0.61  Online chat agent keeps disconnecting.  <-  Online class keeps disconnecting on SkyTel data.
+  0.60  I was charged for a family add-on member I removed last month.  <-  The family plan add-on member recharge failed.
+  0.60  Broadband speed limited to 2 Mbps after FUP but my plan says unlimited.  <-  Data stops after the daily limit even though plan says unlimited.
+  0.59  My phone says 'Emergency calls only' since morning.  <-  SIM shows 'emergency calls only' and the store says it's deactivated.
+  0.59  My recharge points were used without my permission.  <-  They charged me for an upgrade to 5G plan without my permission.
+  0.58  My SkyTel Fiber disconnects every night at 2 am for an hour.  <-  SkyTel Fiber disconnects every few hours and comes back.

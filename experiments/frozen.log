@@ -1,0 +1,16 @@
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+pretrained feature mean/std -0.0086 0.4392 | C=.01 test 83.7 | CV-chosen {'logisticregression__C': 0.1} cv 85.1 test 84.0
+random0 feature mean/std 0.0 1.0 | C=.01 test 83.7 | CV-chosen {'logisticregression__C': 0.01} cv 82.3 test 83.7
+random1 feature mean/std -0.0 1.0 | C=.01 test 78.9 | CV-chosen {'logisticregression__C': 0.01} cv 80.4 test 78.9
+random2 feature mean/std 0.0 1.0 | C=.01 test 82.9 | CV-chosen {'logisticregression__C': 1} cv 81.9 test 80.9
+pretrained vs random0 same predictions: 0.7714285714285715

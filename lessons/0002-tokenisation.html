@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2 · How words become numbers: the tokeniser</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 2 · BERT fine-tuning with the SkyTel Complaint Router</p>
+<h1>How words become numbers</h1>
+<p class="lede">DistilBERT never sees a complaint, only a row of numbers. By the end of this page you can predict
+roughly how the tokeniser cuts up a complaint, and explain [CLS], [SEP], [PAD], the attention mask and
+<code>max_tokens</code>. Allow about 15 minutes.</p>
+
+<p style="font-family:var(--sans);font-size:0.85rem;color:var(--muted)">Builds on
+<a href="0001-one-complaints-journey.html">Lesson 1</a>, step 3 of the map. Every token on this page is real
+output from the repo's own <code>model/tokenizer.json</code>.</p>
+
+<h2>The tokeniser is part of the model</h2>
+
+<span class="sidenote">In the notebook, <code>tokenizer.save_pretrained(model_folder)</code> writes the tokeniser into
+<code>model/</code>, right next to the weights. The browser loads both.</span>
+
+<p>You've met a tokeniser before. In the Naïve Bayes baseline, <code>CountVectorizer</code> splits text into words and
+<em>builds its vocabulary from our training data</em> (<code>fit_transform</code>). A word that only appears in the
+test set is simply ignored.</p>
+
+<p>DistilBERT's tokeniser works the other way round. Its vocabulary of <strong>30,522 pieces</strong> was fixed
+during pretraining, and every weight in the model was learned against those exact pieces. We don't get to change it.
+So the notebook uses that tokeniser to train, and the browser uses the very same file to route. If the two
+disagreed on a single id, the model would be reading the wrong word.</p>
+
+<div class="key"><p>Naïve Bayes builds its vocabulary from your data and <em>ignores</em> words it hasn't seen.
+WordPiece brings a fixed vocabulary and <em>never ignores</em> a word: anything unfamiliar is built from smaller
+pieces it does know.</p></div>
+
+<h2>Four steps, every time</h2>
+
+<h3>1. Normalise</h3>
+<p>The model is <code>distilbert-base-<strong>uncased</strong></code>, so everything is lowercased and accents are
+stripped. "NO SIGNAL AT HOME!!" and "No signal at home" produce the same ids for the words, and "café" becomes
+"cafe".</p>
+<div class="tokens"><span>no<small>2053</small></span><span>signal<small>4742</small></span><span>at<small>2012</small></span><span>home<small>2188</small></span><span>!<small>999</small></span><span>!<small>999</small></span></div>
+
+<h3>2. Split on spaces and punctuation</h3>
+<p>"kiya, 2 ghante" becomes <code>kiya</code> <code>,</code> <code>2</code> <code>ghante</code>. Punctuation becomes
+tokens of its own.</p>
+
+<h3>3. WordPiece: longest known piece first</h3>
+
+<span class="sidenote">The algorithm: from the start of the word, take the longest piece that is in the vocabulary.
+Then repeat on the rest of the word, looking only at "##" pieces.
+<a href="https://huggingface.co/learn/llm-course/chapter6/6">HF course §6.6</a></span>
+
+<p>If a word is in the vocabulary, it stays whole. If not, it is cut into the longest pieces that are. A
+<code>##</code> marks a piece that continues the word before it.</p>
+
+<table>
+  <thead><tr><th>Word</th><th>Tokens</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>broadband</td><td><div class="tokens" style="margin:0"><span>broadband</span></div></td><td>whole</td></tr>
+    <tr><td>technician</td><td><div class="tokens" style="margin:0"><span>technician</span></div></td><td>whole</td></tr>
+    <tr><td>recharge</td><td><div class="tokens" style="margin:0"><span>rec</span><span class="piece">##har</span><span class="piece">##ge</span></div></td><td>3 pieces</td></tr>
+    <tr><td>router</td><td><div class="tokens" style="margin:0"><span>route</span><span class="piece">##r</span></div></td><td>2 pieces</td></tr>
+    <tr><td>postpaid</td><td><div class="tokens" style="margin:0"><span>post</span><span class="piece">##pa</span><span class="piece">##id</span></div></td><td>3 pieces</td></tr>
+    <tr><td>₹299</td><td><div class="tokens" style="margin:0"><span>₹</span><span class="piece">##29</span><span class="piece">##9</span></div></td><td>3 pieces</td></tr>
+    <tr><td>pareshan <span style="color:var(--muted)">(troubled)</span></td><td><div class="tokens" style="margin:0"><span>par</span><span class="piece">##esh</span><span class="piece">##an</span></div></td><td>3 pieces</td></tr>
+    <tr><td>😡</td><td><div class="tokens" style="margin:0"><span class="special">[UNK]</span></div></td><td>unknown</td></tr>
+  </tbody>
+</table>
+
+<p>Look at <em>recharge</em>, the most important word for a whole queue. It isn't in the vocabulary. On their own,
+"rec", "##har" and "##ge" don't mean recharge. The model has to learn <em>during fine-tuning</em> that this sequence
+of pieces points to the Recharge &amp; plan queue. Only something with no pieces at all, like an emoji, becomes
+<code>[UNK]</code>. Across all 1,528 complaints in the dataset, <code>[UNK]</code> appears zero times.</p>
+
+<h3>4. Add the markers and look up the ids</h3>
+<p><code>[CLS]</code> (id 101) goes at the front and <code>[SEP]</code> (id 102) at the end. Then every piece is
+swapped for its id. For classification, the answer is read from the model's output at the <code>[CLS]</code>
+position. Lesson 3 explains why.</p>
+
+<h2>The same complaint costs more tokens in Hinglish</h2>
+
+<p>Here is one complaint written two ways. Both are in the app:</p>
+
+<p><em>"Recharged ₹299 two hours ago but the plan is still not active"</em>: <strong>18 tokens</strong></p>
+<div class="tokens"><span class="special">[CLS]</span><span>rec</span><span class="piece">##har</span><span class="piece">##ged</span><span>₹</span><span class="piece">##29</span><span class="piece">##9</span><span>two</span><span>hours</span><span>ago</span><span>but</span><span>the</span><span>plan</span><span>is</span><span>still</span><span>not</span><span>active</span><span class="special">[SEP]</span></div>
+
+<p><em>"₹299 ka recharge kiya, 2 ghante ho gaye, abhi tak kuch nahi aaya"</em>: <strong>29 tokens</strong></p>
+<div class="tokens"><span class="special">[CLS]</span><span>₹</span><span class="piece">##29</span><span class="piece">##9</span><span>ka</span><span>rec</span><span class="piece">##har</span><span class="piece">##ge</span><span>ki</span><span class="piece">##ya</span><span>,</span><span>2</span><span>g</span><span class="piece">##han</span><span class="piece">##te</span><span>ho</span><span>gay</span><span class="piece">##e</span><span>,</span><span>ab</span><span class="piece">##hi</span><span>tak</span><span>ku</span><span class="piece">##ch</span><span>nah</span><span class="piece">##i</span><span>aa</span><span class="piece">##ya</span><span class="special">[SEP]</span></div>
+
+<p>The vocabulary was built from English text, so Hindi words written in Latin script get cut into fragments.
+Some fragments are even misleading English words: "gaye" (went) becomes <code>gay</code> + <code>##e</code>. Still,
+the model routes both versions correctly, at about 98%. Fine-tuning on about 10% Hinglish examples taught it what these
+fragment patterns mean. This is also the longest complaint in the entire dataset.</p>
+
+<h2>Batches: padding and the attention mask</h2>
+
+<p>Training takes 16 complaints at a time, and a batch has to be a neat rectangle of numbers. Shorter complaints are
+therefore filled out with <code>[PAD]</code> (id 0). A second row, the <strong>attention mask</strong>, tells the
+model which positions are real (1) and which are filler (0). Without it, the model would let the padding influence
+its reading of the real words
+(<a href="https://huggingface.co/learn/llm-course/chapter2/5">HF course §2.5</a>).</p>
+
+<pre><code>             [CLS] no   signal at   home [SEP] [PAD] [PAD] [PAD] [PAD] [PAD] [PAD] [PAD] [PAD]
+input_ids      101 2053 4742   2012 2188 102   0     0     0     0     0     0     0     0
+attention_mask   1 1    1      1    1    1     0     0     0     0     0     0     0     0
+
+             [CLS] charged ₹    ##49  for  a    caller tune i    never asked for  .    [SEP]
+input_ids      101 5338    1576 26224 2005 1037 20587  8694 1045 2196  2356  2005 1012 102
+attention_mask   1 1       1    1     1    1    1      1    1    1     1     1    1    1</code></pre>
+
+<p>This is the line in <code>training/make_notebook.py</code> that produces both rows:</p>
+
+<pre><code>tokens = tokenizer(batch_texts,
+                   padding=True,           # pad to the longest complaint in this batch
+                   truncation=True,        # cut anything longer than max_length…
+                   max_length=max_tokens,  # …which is 64
+                   return_tensors="pt")    # give back PyTorch tensors: input_ids + attention_mask</code></pre>
+
+<h2>What does <code>max_tokens = 64</code> actually cut?</h2>
+
+<p>Nothing. Across all 1,528 complaints, the median length is <strong>15 tokens</strong>, 95% have 21 or fewer, and
+the longest has <strong>29</strong>. The limit is a safety net, not a filter. It would only bite if someone pasted a
+long email into the router, and then everything after token 64 would be silently dropped. DistilBERT itself can
+take up to 512 (<code>max_position_embeddings</code> in <code>model/config.json</code>).</p>
+
+<h2>When tokenisation goes wrong: a case to discuss</h2>
+
+<p>Type <em>"netwrok not working"</em> into the app. The typo becomes <code>net ##wr ##ok</code>, and the model
+answers <strong>Mobile data, 66% sure</strong>, even though a person would send it to Network. A likely reason is
+that none of those pieces looks like the "network" the model learned. What's left is "not working", which is
+common in both queues. Luckily, 66% is below the 90% threshold, so the app asks a person to check.
+Spelled correctly, "No signal at home" goes to Network at 99%.</p>
+
+<p class="ask" style="margin-top:0">Discussion: would Naïve Bayes do any better on "netwrok"? (Hint: what does
+<code>CountVectorizer</code> do with a word it has never seen?) What could you add to the training data to make the
+model robust to typos?</p>
+
+<hr>
+
+<h2>Predict the split</h2>
+<p>Is each word in DistilBERT's vocabulary as one token, or is it built from pieces? Decide before you click.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "fibre", "options": ["Stays one token", "Splits into pieces"], "why": "<code>fibre</code>, a single token. The British spelling is common enough in Wikipedia and books."},
+  {"q": "router", "options": ["Splits into pieces", "Stays one token"], "why": "<code>route ##r</code>. A surprise: the longest known piece is \"route\"."},
+  {"q": "ported", "options": ["Stays one token", "Splits into pieces"], "why": "<code>ported</code>, a single token."},
+  {"q": "OTP", "options": ["Splits into pieces", "Stays one token"], "why": "<code>ot ##p</code>. Lowercased first, and \"otp\" isn't in the vocabulary."},
+  {"q": "Whitefield (a Bengaluru suburb)", "options": ["Splits into pieces", "Stays one token"], "why": "<code>white ##field</code>, two English pieces."}
+]
+</script></div>
+
+<h2>Check yourself</h2>
+<p>The last two questions revisit Lesson 1. Answer from memory.</p>
+
+<div class="quiz"><script type="application/json">
+[
+  {"q": "\"NO SIGNAL AT HOME!!\" gets the same word ids as \"No signal at home\". Why?",
+   "options": ["The uncased tokeniser lowercases everything first", "Capital letters are removed during splitting", "The model ignores capitalised words entirely", "Quantisation merges upper and lower case"],
+   "why": "<code>distilbert-base-uncased</code> lowercases (and strips accents) before anything else. The \"!!\" still becomes two tokens of its own."},
+  {"q": "What does a 0 in the attention mask tell the model?",
+   "options": ["This position is padding; ignore it", "This token is unknown; skip it", "This word was split into pieces", "This token starts a new sentence"],
+   "why": "Padding exists only to make the batch rectangular. A mask value of 0 stops the model from treating it as real text. Unknown tokens are <code>[UNK]</code>, which is a different thing."},
+  {"q": "How many SkyTel complaints does max_tokens = 64 actually cut short?",
+   "options": ["None; the longest has 29 tokens", "About half, mostly the Hinglish ones", "Five percent, only the longest few", "All of them; each gets trimmed"],
+   "why": "The median is 15 tokens and the maximum is 29. The limit is a safety net for unusually long input."},
+  {"q": "\"pareshan\" (troubled) is not in the vocabulary. What happens to it?",
+   "options": ["Built from pieces: par ##esh ##an", "Replaced by a single [UNK] token", "Dropped, just as Naïve Bayes would", "Added to the vocabulary during training"],
+   "why": "WordPiece builds unknown words from known pieces. The vocabulary never changes during fine-tuning. Only text with no known pieces at all, such as an emoji, becomes [UNK]."},
+  {"q": "Why must the browser load the exact tokenizer.json the notebook saved?",
+   "options": ["Token ids must match what training saw", "Browsers cannot read the Python tokeniser files", "It makes the 67 MB download smaller", "It translates Hinglish complaints into English first"],
+   "why": "The weights learned what id 4742 (\"signal\") means. A different tokeniser would hand the model different ids for the same words."},
+  {"q": "Review: which step was done by someone else, before this repo existed?",
+   "options": ["Pretraining on Wikipedia and books", "Fine-tuning on the SkyTel complaints", "Quantising the weights to 8-bit", "Splitting complaints into train, test"],
+   "why": "Pretraining is the expensive, one-off part done by the model's authors. Fine-tuning, quantising and splitting all happen in this repo."},
+  {"q": "Review: the model gives the top queue 66% after softmax. What does the app do?",
+   "options": ["Flags it for human checking first", "Routes it without asking a person", "Refuses to route this complaint yet", "Sends it to Customer care instead"],
+   "why": "<code>CHECK_BELOW = 0.9</code> in <code>src/queues.js</code>, and 66% is below it. That is how the app catches the \"netwrok\" typo."}
+]
+</script></div>
+
+<h2>Say it in your own words</h2>
+<p>A classmate asks: "How can an English model possibly handle 'nahi' or 'ghar'?" Answer in 3–4 sentences, and use
+the word <em>vocabulary</em>.</p>
+
+<div class="recall">
+  <textarea placeholder="Write your explanation here (it isn't saved)…"></textarea>
+  <button>Show a model answer</button>
+  <div class="model-answer">
+    <p>DistilBERT's tokeniser has a fixed vocabulary of 30,522 pieces, learned from English text. A word that isn't in
+    the vocabulary isn't thrown away. It is built from the longest pieces that are, so "nahi" becomes "nah ##i" and
+    "ghar" becomes "g ##har". Those fragments mean little on their own. But fine-tuning on complaints that are about
+    10% Hinglish teaches the model which fragment patterns point to which queue. The cost is that Hinglish complaints
+    take more tokens than their English equivalents (29 vs 18 for the same recharge complaint).</p>
+  </div>
+</div>
+
+<hr>
+
+<div class="source">
+<strong>Primary source for this lesson</strong>
+<a href="https://huggingface.co/learn/llm-course/chapter2/4">Hugging Face LLM Course §2.4, Tokenizers</a>, followed by
+<a href="https://huggingface.co/learn/llm-course/chapter2/5">§2.5, Handling multiple sequences</a>, which covers padding
+and the attention mask. To see how the vocabulary itself is built, read
+<a href="https://huggingface.co/learn/llm-course/chapter6/6">§6.6, WordPiece tokenization</a>.
+</div>
+
+<div class="ask">
+<strong>Stuck or curious?</strong> Ask your teacher (the agent that wrote this page). For example: "tokenise my own
+complaint and show me the ids", "why 30,522 and not more?", or "what would it take to make the model robust to
+typos?"
+</div>
+
+<nav class="course">
+  <span>← <a href="0001-one-complaints-journey.html">Lesson 1</a> · Reference: <a href="../reference/codebase-map.html">Codebase map</a> · <a href="../reference/glossary.html">Glossary</a></span>
+  <span>Next: <a href="0003-body-and-head.html">Lesson 3, The borrowed body and the new head</a></span>
+</nav>
+
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

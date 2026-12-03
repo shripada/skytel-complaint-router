@@ -1,0 +1,82 @@
+The internet is very [MASK] today. -> [('popular', 60.0), ('active', 3.5), ('widespread', 3.4), ('prevalent', 2.5), ('accessible', 2.1)]
+I want my money [MASK]. -> [('back', 14.2), ('stolen', 11.9), ('gone', 2.7), ('saved', 2.7), ('too', 2.3)]
+Please send a [MASK] to fix my internet connection. -> [('message', 25.1), ('note', 4.4), ('messenger', 4.4), ('call', 3.6), ('request', 2.7)]
+I was charged twice on my [MASK] this month. -> [('behalf', 13.1), ('probation', 9.8), ('birthday', 8.8), ('own', 4.4), ('account', 3.4)]
+I sat on the [MASK] of the river. -> [('edge', 29.2), ('bank', 28.5), ('banks', 19.4), ('side', 6.2), ('bottom', 1.5)]
+I deposited money at the [MASK]. -> [('bank', 13.8), ('hotel', 2.3), ('casino', 2.2), ('library', 2.1), ('store', 2.0)]
+The [MASK] is not working. -> [('software', 4.3), ('algorithm', 4.1), ('engine', 3.5), ('project', 2.3), ('film', 1.5)]
+The [MASK] is not working, I cannot make calls. -> [('phone', 19.3), ('telephone', 8.0), ('alarm', 3.8), ('machine', 3.5), ('computer', 3.0)]
+ghar pe [MASK] nahi hai. -> [('##h', 11.3), ('##sh', 6.4), ('##hr', 6.2), ('##hli', 5.6), ('##ch', 5.4)]
+== frozen body + logistic regression on [CLS]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+pretrained 83.7
+random 83.7
+== training mps
+[transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     | 
+------------------------+------------+-
+vocab_layer_norm.bias   | UNEXPECTED | 
+vocab_transform.bias    | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
+vocab_transform.weight  | UNEXPECTED | 
+vocab_projector.bias    | UNEXPECTED | 
+pre_classifier.bias     | MISSING    | 
+classifier.bias         | MISSING    | 
+pre_classifier.weight   | MISSING    | 
+classifier.weight       | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+pretrained seed 0 passes 4 acc 93.1 [1.108, 0.196, 0.109, 0.04] 24s
+scratch seed 0 passes 4 acc 86.0 [1.771, 0.507, 0.173, 0.097] 25s
+[transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     | 
+------------------------+------------+-
+vocab_layer_norm.bias   | UNEXPECTED | 
+vocab_transform.bias    | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
+vocab_transform.weight  | UNEXPECTED | 
+vocab_projector.bias    | UNEXPECTED | 
+pre_classifier.bias     | MISSING    | 
+classifier.bias         | MISSING    | 
+pre_classifier.weight   | MISSING    | 
+classifier.weight       | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+pretrained seed 1 passes 4 acc 94.6 [1.168, 0.196, 0.06, 0.032] 25s
+scratch seed 1 passes 4 acc 88.9 [1.83, 0.657, 0.188, 0.099] 26s
+[transformers] [1mDistilBertForSequenceClassification LOAD REPORT[0m from: distilbert-base-uncased
+Key                     | Status     | 
+------------------------+------------+-
+vocab_layer_norm.bias   | UNEXPECTED | 
+vocab_transform.bias    | UNEXPECTED | 
+vocab_layer_norm.weight | UNEXPECTED | 
+vocab_transform.weight  | UNEXPECTED | 
+vocab_projector.bias    | UNEXPECTED | 
+pre_classifier.bias     | MISSING    | 
+classifier.bias         | MISSING    | 
+pre_classifier.weight   | MISSING    | 
+classifier.weight       | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+pretrained seed 2 passes 4 acc 94.6 [1.159, 0.194, 0.059, 0.029] 26s
+scratch seed 2 passes 4 acc 89.7 [1.85, 0.584, 0.199, 0.105] 30s
+scratch seed 0 passes 20 acc 91.7 [1.771, 0.507, 0.173, 0.097, 0.067, 0.02, 0.011, 0.005, 0.003, 0.002, 0.002, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001] 448s
+params body 66362880 head 595975
+
+[exited with code 0]

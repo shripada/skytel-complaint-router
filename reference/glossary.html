@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary · BERT fine-tuning with the SkyTel router</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<main>
+<p class="kicker">Reference · Glossary</p>
+<h1>Glossary</h1>
+<p class="lede">Every lesson uses these words with exactly these meanings. The grey line under each one points to
+where it shows up in the repo.</p>
+
+<div class="cols">
+<dl class="glossary">
+  <dt>Pretraining</dt>
+  <dd>Training a model on huge amounts of unlabelled text to learn general language. BERT does this by hiding words and
+  predicting them from both sides (<a href="https://arxiv.org/abs/1810.04805">Devlin et al.</a>). It is done once, by someone else.
+  <span class="in-repo">Already done for us: <code>distilbert-base-uncased</code></span></dd>
+
+  <dt>Fine-tuning</dt>
+  <dd>Continuing to train a pretrained model on a small labelled dataset for one specific task.
+  <span class="in-repo">training/train.ipynb · section 3</span></dd>
+
+  <dt>Masked language modelling</dt>
+  <dd>The pretraining game: hide 15% of the tokens in a sentence and predict them from the words on both sides
+  (<a href="https://arxiv.org/abs/1810.04805">Devlin et al. §3.1</a>). It is the only pretraining task DistilBERT
+  uses; it dropped BERT's next-sentence task.</dd>
+
+  <dt>Body</dt>
+  <dd>The borrowed, pretrained part of the model: embeddings + 6 transformer layers, 66.4M parameters.</dd>
+
+  <dt>Embedding</dt>
+  <dd>The list of 768 numbers a token id is turned into, plus a learned vector for its position.
+  <span class="in-repo">30,522 × 768 word embeddings + 512 × 768 position embeddings</span></dd>
+
+  <dt>Attention</dt>
+  <dd>The step in each transformer layer where every token's vector is updated using every other token in the input.
+  By the last layer, each vector reflects its whole sentence (it is <em>contextual</em>).</dd>
+
+  <dt>Freezing (feature extraction)</dt>
+  <dd>Using a pretrained body without updating it: its outputs become fixed features for a separate classifier. The
+  alternative to fine-tuning the whole model.</dd>
+
+  <dt>Transfer learning</dt>
+  <dd>Reusing what a model learned on one task (language in general) to do better on another (routing complaints).</dd>
+
+  <dt>BERT / DistilBERT</dt>
+  <dd>BERT is Google's pretrained transformer for understanding text. DistilBERT is a copy trained to imitate it, with
+  6 layers instead of 12. It is 40% smaller and 60% faster, and keeps 97% of BERT's performance
+  (<a href="https://arxiv.org/abs/1910.01108">Sanh et al.</a>). "Uncased" means it lowercases all text first.
+  <span class="in-repo">model/config.json: n_layers 6, dim 768</span></dd>
+
+  <dt>Baseline</dt>
+  <dd>A simple model that sets the score a fancier model must beat.
+  <span class="in-repo">Naïve Bayes on word and word-pair counts: 89.1%</span></dd>
+
+  <dt>Token</dt>
+  <dd>A piece of text the model treats as one unit: a whole word, part of a word, or punctuation. Each token maps to
+  an id in a fixed vocabulary of 30,522 entries.
+  <span class="in-repo">model/tokenizer.json</span></dd>
+
+  <dt>Vocabulary</dt>
+  <dd>The fixed list of pieces a tokeniser knows: 30,522 for DistilBERT. It was set during pretraining and never
+  changes during fine-tuning. (Naïve Bayes's <code>CountVectorizer</code>, by contrast, builds its vocabulary from
+  our training data.)
+  <span class="in-repo">model/tokenizer.json · vocab_size in model/config.json</span></dd>
+
+  <dt>Normalisation</dt>
+  <dd>The first tokeniser step. For an <em>uncased</em> model it lowercases everything and strips accents, so "NO
+  SIGNAL" becomes "no signal" and "café" becomes "cafe".</dd>
+
+  <dt>WordPiece</dt>
+  <dd>BERT's tokenising method: keep a word whole if it is in the vocabulary, otherwise cut it into the longest known
+  pieces ("recharge" becomes "rec ##har ##ge")
+  (<a href="https://huggingface.co/learn/llm-course/chapter6/6">HF course §6.6</a>).</dd>
+
+  <dt>Sub-word piece (##)</dt>
+  <dd>When a word isn't in the vocabulary, it is built from smaller pieces that are. "##" marks a piece that continues
+  the previous one: "ghar" becomes "g" + "##har".</dd>
+
+  <dt>[CLS], [SEP], [PAD], [UNK]</dt>
+  <dd>Special tokens. [CLS] (id 101) goes at the start of every input, and BERT-style classifiers read their answer
+  from its position. [SEP] (102) marks the end. [PAD] (0) fills short inputs so that every input in a batch has the
+  same length. [UNK] (100) stands in for text with no known pieces, such as an emoji; it appears 0 times in our
+  data.</dd>
+
+  <dt>Padding</dt>
+  <dd>Filling shorter inputs in a batch with [PAD] so that the batch is a rectangle of numbers.
+  <span class="in-repo">tokenizer(…, padding=True): pads to the longest complaint in each batch</span></dd>
+
+  <dt>Attention mask</dt>
+  <dd>A row of 1s and 0s that tells the model which tokens are real (1) and which are padding (0).
+  <span class="in-repo">attention_mask, passed alongside input_ids</span></dd>
+
+  <dt>Classification head</dt>
+  <dd>The new part added for fine-tuning; it starts untrained. In DistilBERT it reads the [CLS] vector:
+  pre_classifier (768 → 768) → ReLU → classifier (768 → 7). 595,975 parameters, under 1% of the model.
+  <span class="in-repo">num_labels=7 in AutoModelForSequenceClassification</span></dd>
+
+  <dt>Logits</dt>
+  <dd>The raw scores a model outputs, one per label, before softmax. They can be any real number.
+  <span class="in-repo">e.g. network 5.49, recharge_plan −1.84</span></dd>
+
+  <dt>Softmax</dt>
+  <dd>Turns logits into probabilities: exponentiate each score, then divide by the total. The results are positive and
+  add up to 1.</dd>
+
+  <dt>Confidence</dt>
+  <dd>The softmax probability of the top label. The app asks a person to check anything below 90%.
+  It is not the chance of being right: of 20 test answers at 60–90% confidence, only 10 were correct.
+  <span class="in-repo">src/queues.js: CHECK_BELOW = 0.9</span></dd>
+
+  <dt>Loss</dt>
+  <dd>A single number measuring how wrong the model's probabilities are on a batch. Training adjusts the weights to
+  make it smaller. Here it is <em>cross-entropy</em>: −ln of the probability given to the correct label.
+  <span class="in-repo">model(**tokens, labels=…).loss</span></dd>
+
+  <dt>Gradient</dt>
+  <dd>For each weight, which way to move it, and how strongly, to reduce the loss.
+  <span class="in-repo">loss.backward()</span></dd>
+
+  <dt>Overfitting</dt>
+  <dd>Fitting the training examples so closely that the model does worse on new ones than its training loss suggests.</dd>
+
+  <dt>Pass (epoch)</dt>
+  <dd>One trip through all the training data.
+  <span class="in-repo">passes_over_data = 4</span></dd>
+
+  <dt>Batch</dt>
+  <dd>The group of examples processed together before each weight update.
+  <span class="in-repo">batch_size = 16</span></dd>
+
+  <dt>Learning rate</dt>
+  <dd>How big a step each weight update takes. Fine-tuning uses small steps so that it doesn't wipe out the pretrained
+  knowledge.
+  <span class="in-repo">lr = 5e-5, with the AdamW optimizer</span></dd>
+
+  <dt>Max tokens (truncation)</dt>
+  <dd>Inputs longer than this are cut off. SkyTel complaints have a median of 15 tokens and a maximum of 29, so 64
+  never cuts anything: it is a safety net.
+  <span class="in-repo">max_tokens = 64; the model itself allows up to 512</span></dd>
+
+  <dt>Test set</dt>
+  <dd>Labelled examples the model never trains on. They are used only to measure accuracy honestly.
+  <span class="in-repo">data/test.csv: 50 per queue, 350 total</span></dd>
+
+  <dt>Validation set</dt>
+  <dd>Labelled examples kept out of training and used to make choices, such as a learning rate or a threshold. The test
+  set is then used once, for the final score.
+  <span class="in-repo">The notebook doesn't have one</span></dd>
+
+  <dt>Recall</dt>
+  <dd>Of all the complaints that belong to a queue, the share the model sends there.
+  <span class="in-repo">Mobile data: 49 of 50</span></dd>
+
+  <dt>Precision</dt>
+  <dd>Of all the complaints the model sends to a queue, the share that belong there.
+  <span class="in-repo">Mobile data: 49 of 60</span></dd>
+
+  <dt>Inference</dt>
+  <dd>Using a trained model to make predictions, as opposed to training it.
+  <span class="in-repo">src/model-worker.js</span></dd>
+
+  <dt>ONNX</dt>
+  <dd>A portable file format for trained models, so that a model trained in PyTorch can run elsewhere (here, in a
+  browser).
+  <span class="in-repo">model/onnx/model_quantized.onnx</span></dd>
+
+  <dt>Quantisation (int8)</dt>
+  <dd>Storing weights as 8-bit integers instead of 32-bit decimals: about 4× smaller, slightly less precise. ONNX
+  Runtime recommends <em>dynamic</em> quantisation for transformer models
+  (<a href="https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html">docs</a>).
+  <span class="in-repo">quantize_dynamic(…, QuantType.QInt8) → 67 MB, 93.1%</span></dd>
+
+  <dt>transformers.js</dt>
+  <dd>Hugging Face's JavaScript library for running transformer models in the browser
+  (<a href="https://huggingface.co/docs/transformers.js/en/pipelines">docs</a>).
+  <span class="in-repo">pipeline("text-classification", …, { dtype: "q8", device: "wasm" })</span></dd>
+
+  <dt>Web Worker</dt>
+  <dd>A background thread in the browser. The model runs there so that the page stays responsive.
+  <span class="in-repo">src/model-worker.js</span></dd>
+</dl>
+</div>
+
+<nav class="course">
+  <span><a href="codebase-map.html">Codebase map</a></span>
+  <span>Lessons: <a href="../lessons/0001-one-complaints-journey.html">1 · One complaint's journey</a> · <a href="../lessons/0002-tokenisation.html">2 · How words become numbers</a> · <a href="../lessons/0003-body-and-head.html">3 · Body and head</a> · <a href="../lessons/0004-training-loop.html">4 · The training loop</a> · <a href="../lessons/0005-judging-the-model.html">5 · Judging the model</a> · <a href="../lessons/0006-shrinking-the-model.html">6 · Shrinking the model</a> · <a href="../lessons/0007-running-in-the-browser.html">7 · Running in the browser</a></span>
+</nav>
+</main>
+</body>
+</html>
