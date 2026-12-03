@@ -1,0 +1,394 @@
+[
+ {
+  "text": "The fibre box in our building lobby is broken.",
+  "queue": "broadband"
+ },
+ {
+  "text": "Recharge successful but outgoing calls are barred, says 'no active plan'.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "papa ko call nahi lag raha 2 din se, unke area mein network nahi hai",
+  "queue": "network"
+ },
+ {
+  "text": "I want my number back that I ported out last month.",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "Respected sir, please refund my security deposit of ₹500.",
+  "queue": "billing"
+ },
+ {
+  "text": "Is there an outage of SkyTel Fiber in Whitefield?",
+  "queue": "broadband"
+ },
+ {
+  "text": "My phone keeps saying 'mobile network not available' for data only.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "Cannot contact anyone, network gone completely in Surat Adajan.",
+  "queue": "network"
+ },
+ {
+  "text": "The broadband ONT power light is off.",
+  "queue": "broadband"
+ },
+ {
+  "text": "Is 5G available in Thane? My phone shows 5G but speed is very low.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "ONT shows 'LOS' and internet is gone.",
+  "queue": "broadband"
+ },
+ {
+  "text": "YouTube keeps buffering on mobile data even at 3 am.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "I will file a complaint with the consumer forum about your service.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "need duplicate sim urgently",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "mera business calls pe chalta hai aur aapka network band hai",
+  "queue": "network"
+ },
+ {
+  "text": "The store wouldn't let me in without an appointment.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "Plan shows 5G unlimited but I'm being charged data from main balance.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "Even after you said the network issue was resolved, nothing has changed at my address.",
+  "queue": "network"
+ },
+ {
+  "text": "I can't download my boarding pass at the airport because data is not working.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "I chose the 56-day plan and was given 28 days.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "I work from home and cannot take client calls due to no signal.",
+  "queue": "network"
+ },
+ {
+  "text": "Can't book a cab or order food. No internet on SkyTel.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "I request a callback from a supervisor regarding my pending complaint.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "I was charged a penalty for early termination that was never mentioned.",
+  "queue": "billing"
+ },
+ {
+  "text": "Unable to make or receive calls in Kolhapur Rajarampuri.",
+  "queue": "network"
+ },
+ {
+  "text": "After reinserting the SIM it asks for a PIN I never set.",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "Online chat agent keeps disconnecting.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "Mobile internet doesn't work in my office building lift lobby or cafeteria.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "I raised a ticket 15 days ago and there's no update.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "I paid for annual plan in January, now it says expired in October.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "My bill has interest charges on an amount I'd already disputed.",
+  "queue": "billing"
+ },
+ {
+  "text": "I was charged for data while on Wi-Fi.",
+  "queue": "billing"
+ },
+ {
+  "text": "Recharge done via net banking failed with no refund.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "SIM not working after I re-inserted it.",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "Not receiving any SMS or calls since the tower work started on our road.",
+  "queue": "network"
+ },
+ {
+  "text": "I need a corrected invoice, the company name is wrong.",
+  "queue": "billing"
+ },
+ {
+  "text": "I want to escalate my complaint to a senior manager.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "I am abroad and my SIM got deactivated. How to reactivate?",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "Calls get disconnected when I hold the phone to my ear, works on speaker. Network weak?",
+  "queue": "network"
+ },
+ {
+  "text": "I want to give feedback about the rude behaviour of agent ID 4471.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "My data turns off by itself when the screen is off.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "Request you to restore my plan validity as per the plan I purchased.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "The recharge offer shown in the ad is not available in the app.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "Recharge coupon from the store didn't work.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "My SkyTel Fiber disconnects every night at 2 am for an hour.",
+  "queue": "broadband"
+ },
+ {
+  "text": "Data not working on my second SIM slot.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "YouTube shows 144p only on SkyTel 4G.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "The broadband installation was scheduled for Monday, nobody showed up.",
+  "queue": "broadband"
+ },
+ {
+  "text": "I was charged for a family add-on member I removed last month.",
+  "queue": "billing"
+ },
+ {
+  "text": "Recharge through Google Pay is stuck in processing.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "I wish to dispute the charges on my postpaid bill dated 1 March.",
+  "queue": "billing"
+ },
+ {
+  "text": "Bill shows charges on my account for a number that's not mine.",
+  "queue": "billing"
+ },
+ {
+  "text": "Online exam was disrupted because my broadband went down.",
+  "queue": "broadband"
+ },
+ {
+  "text": "Prepaid to postpaid conversion done but SIM shows prepaid.",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "Fibre connection in my villa needs a longer cable to reach the router.",
+  "queue": "broadband"
+ },
+ {
+  "text": "SIM ka PUK code chahiye, lock ho gaya",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "I recharged ₹155 but the SMS benefits are missing.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "Internet at home works only on cable, not Wi-Fi.",
+  "queue": "broadband"
+ },
+ {
+  "text": "Store executive refused service because I didn't have an appointment slip.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "Extra charges for calling customer care? That's not right.",
+  "queue": "billing"
+ },
+ {
+  "text": "call connecting connecting karta rehta hai, ring hi nahi hota",
+  "queue": "network"
+ },
+ {
+  "text": "Bill doesn't reflect the plan discount for senior citizens.",
+  "queue": "billing"
+ },
+ {
+  "text": "Sir, my calls are getting disconnected repeatedly. Kindly resolve.",
+  "queue": "network"
+ },
+ {
+  "text": "My SIM got deactivated saying KYC incomplete, but I did KYC.",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "My phone shows mobile data on but apps say offline.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "SIM replacement at the store took my money but the new SIM doesn't work.",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "I demand a proper response, not copy-paste replies.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "I was promised 3 months free Spotify with recharge, haven't got it.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "We are a family of four on SkyTel and none of us get signal at home.",
+  "queue": "network"
+ },
+ {
+  "text": "Balance deducted for value added services I never activated.",
+  "queue": "billing"
+ },
+ {
+  "text": "SIM shows 'SIM not registered' error.",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "My balance is getting deducted for internet even with data off.",
+  "queue": "billing"
+ },
+ {
+  "text": "ghar ka wifi har shaam band ho jata hai",
+  "queue": "broadband"
+ },
+ {
+  "text": "PON light off on my ONT device.",
+  "queue": "broadband"
+ },
+ {
+  "text": "late fee laga diya, maine time pe pay kiya tha",
+  "queue": "billing"
+ },
+ {
+  "text": "There's a ₹75 'convenience fee' on my bill payment.",
+  "queue": "billing"
+ },
+ {
+  "text": "The daily 2 GB data in my plan is showing only 1.5 GB.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "Why does nobody from customer care call back?",
+  "queue": "customer_care"
+ },
+ {
+  "text": "Website loading speed is very slow, even news sites.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "The 'free 10 GB on recharge' offer didn't come.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "Recharge was done using a wrong plan code by the shopkeeper.",
+  "queue": "recharge_plan"
+ },
+ {
+  "text": "Call keeps beeping and disconnecting.",
+  "queue": "network"
+ },
+ {
+  "text": "Your call centre agent used abusive language.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "Is my port-in request approved?",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "My SIM was blocked without any reason.",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "My phone says 'Emergency calls only' since morning.",
+  "queue": "network"
+ },
+ {
+  "text": "Data connection unstable on the Bengaluru-Mysore expressway.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "How do I change my Wi-Fi password?",
+  "queue": "broadband"
+ },
+ {
+  "text": "I want to cancel my broadband connection and get the router picked up.",
+  "queue": "broadband"
+ },
+ {
+  "text": "My ONT device shows all lights green but no internet.",
+  "queue": "broadband"
+ },
+ {
+  "text": "Customer care keeps saying 'we are looking into it' for a month.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "People call me 5 times before it rings once.",
+  "queue": "network"
+ },
+ {
+  "text": "Latency is very high on mobile data, games are unplayable.",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "UPI payment fail ho raha hai kyunki net nahi chal raha",
+  "queue": "mobile_data"
+ },
+ {
+  "text": "Your executive spoke in a very insulting tone.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "mere naam pe 5 SIM hai jo maine liya hi nahi",
+  "queue": "sim_porting"
+ },
+ {
+  "text": "Your staff at the Pune Camp store threw my documents on the counter.",
+  "queue": "customer_care"
+ },
+ {
+  "text": "I want to know how many SIMs are issued on my Aadhaar.",
+  "queue": "sim_porting"
+ }
+]

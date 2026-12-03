@@ -1,0 +1,6 @@
+node_modules/
+dist/
+model/
+public/models/
+.DS_Store
+.ipynb_checkpoints/

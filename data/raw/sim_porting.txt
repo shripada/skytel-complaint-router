@@ -1,0 +1,188 @@
+Port-out request rejected twice.
+I'm not getting the UPC code when I send PORT to 1900.
+My SIM was blocked without any reason.
+I lost my SIM card and need a duplicate.
+Phone says 'No SIM card' even though the SIM is inserted.
+I want to port my number to another operator but you keep delaying.
+Port-in from another operator is stuck for 7 days.
+My new SIM is not activated even after 48 hours.
+eSIM activation QR code is not working.
+My SIM got deactivated saying KYC incomplete, but I did KYC.
+I need to convert my physical SIM to eSIM.
+My SIM shows 'invalid SIM' after I changed phones.
+The SIM swap I didn't request happened on my number. My bank OTPs are going elsewhere!
+SIM replacement at the store took my money but the new SIM doesn't work.
+I want to transfer ownership of my number to my son.
+My number got reassigned to someone else after I didn't recharge for 3 months.
+UPC code expired before the port could complete.
+The porting was done but my number still shows SkyTel.
+I ported in to SkyTel but incoming calls still go to the old operator.
+SIM card damaged, need replacement with the same number.
+My SIM PIN is locked and asking for PUK.
+I am abroad and my SIM got deactivated. How to reactivate?
+My new connection is pending verification for a week.
+eSIM disappeared after a software update.
+My postpaid to prepaid migration request is not processed.
+KYC verification failed due to Aadhaar mismatch.
+I want to cancel my port-out request.
+Port-out rejected with reason 'outstanding dues', but I have none.
+My SIM is not detected in my new 5G phone.
+Lost my phone, please block my SIM immediately.
+SIM not working after I re-inserted it.
+My SIM was issued on someone else's Aadhaar, I want it in my name.
+Porting request rejected for 'mismatch in details' but details are correct.
+I want to surrender my number and close the connection.
+SIM shows 'emergency calls only' and the store says it's deactivated.
+My eSIM transfer to new iPhone failed.
+I got a new SIM but my old number wasn't transferred to it.
+My number was suspended for re-verification. Please reactivate.
+I gave documents for new SIM but activation call never came.
+The tele-verification for my new SIM keeps failing.
+Port-in process cancelled automatically, why?
+Old operator says SkyTel hasn't sent the porting request.
+I need a SIM for my mother on my ID. Store refused.
+I have 9 SIMs registered on my ID that I never took!
+My SIM was cloned, someone is using my number.
+Can you send a replacement SIM to my home? I can't visit the store.
+My SIM card is too big for my new phone, I need a nano SIM.
+I want to know how many SIMs are issued on my Aadhaar.
+My SIM got blocked after entering the wrong PIN.
+I ported to SkyTel 10 days ago and still have no service.
+My number has been in 'port-in pending' state for days.
+How do I get my UPC code? The SMS never comes.
+My SIM has been disabled after I reported it lost, but I found it.
+I want to change my number but keep my plan.
+The vanity number I paid for wasn't assigned to my SIM.
+My corporate SIM needs to be transferred to my personal name.
+SIM upgrade to 5G SIM didn't work.
+My MNP request is showing 'rejected by donor operator'.
+Number deactivated due to non-usage. I want it back.
+After the SIM replacement my contacts and SMS are gone.
+The SIM I bought from the retailer was already activated in someone else's name.
+My dual SIM phone isn't reading the SkyTel SIM.
+eSIM profile download fails with error.
+I need my number back, it was deactivated due to death of the owner, I'm the son.
+I want to port out because of poor service, please don't hold my request.
+Your retention team keeps calling instead of processing my port-out.
+SIM blocked after too many wrong OTP attempts.
+I can't get a duplicate SIM because the store says my ID is not linked.
+My number is showing as inactive in the porting system.
+I want to move my prepaid number to postpaid.
+SIM activation after porting has been stuck at 'pending' for 3 days.
+New SIM delivered but activation link doesn't work.
+My father's SIM needs to be transferred to my name after his passing.
+SIM card stopped working suddenly, phone says SIM not provisioned.
+My number was ported out without my consent!
+Eligibility for porting says I have to wait 90 days, I joined 120 days ago.
+The eKYC for my new SIM is failing at the biometric step.
+I need to deactivate a SIM issued fraudulently on my ID.
+SIM shows 'SIM not registered' error.
+My SIM is stuck in 'restricted' mode.
+Store sold me a SIM but forgot to complete activation.
+eSIM got deleted while resetting my phone, need a new QR.
+Port request to SkyTel failed because of 'unpaid bill' with old operator, it's paid.
+I want to keep my number when moving to another state.
+I received a new SIM by courier, it's not activating.
+SIM not detected after phone fell in water. Need replacement.
+Port-out code SMS comes with an error 'not eligible'.
+My SIM got deactivated after I travelled abroad for 6 months.
+I want to know the status of my porting request number MNP77881.
+sim kaam nahi kar raha, phone mein 'no SIM' dikha raha hai
+port karna hai, UPC code nahi aa raha
+mera SIM block ho gaya bina wajah ke
+SIM kho gaya, naya chahiye same number pe
+port out request do baar reject kar diya
+naya SIM 2 din se activate nahi hua
+KYC ho gaya tha phir bhi SIM band kar diya
+eSIM ka QR code kaam nahi kar raha
+dusre operator se SkyTel mein port kiya, 7 din se atka hai
+SIM ka PUK code chahiye, lock ho gaya
+mere naam pe 5 SIM hai jo maine liya hi nahi
+mera number kisi aur ko de diya, maine 3 mahine recharge nahi kiya tha
+naya phone liya, SIM detect nahi ho raha
+phone chori ho gaya, SIM turant block karo
+SIM toot gaya, replace karna hai same number ke saath
+porting cancel karni hai, galti se request daal di
+papa ka SIM mere naam pe transfer karna hai
+mera number bina puche port ho gaya
+retention wale call kar rahe hai, port out process nahi kar rahe
+SIM 'not registered' bata raha hai
+port out request rejected for no reason
+sim not working
+need duplicate sim urgently
+UPC not received
+eSIM issue pls help
+How do I port my number out of SkyTel?
+Why was my SIM deactivated?
+When will my new SIM get activated?
+Is my port-in request approved?
+Can I get an eSIM on my Samsung phone?
+Kindly issue a duplicate SIM card for my number as the original is damaged.
+Dear sir, I request you to process my port-out request at the earliest.
+I wish to report that my SIM was swapped without my knowledge. Please block it immediately.
+Please reactivate my number which was wrongly deactivated.
+This is regarding my porting request which has been pending for 10 days.
+Stop blocking my port-out. It is my legal right to switch.
+You deactivated my SIM and now my bank account is locked because OTPs don't come. Fix this now!
+Fraud! Someone got a duplicate SIM on my number and emptied my wallet.
+I'll complain to TRAI if my porting is not done this week.
+I've been waiting 2 weeks for my number to be ported. This is ridiculous.
+My SIM keeps asking for a network unlock code.
+Phone says 'SIM card failure' randomly.
+The SIM tray in the store damaged my SIM, need a free replacement.
+I want to stop my SIM from being used in other phones.
+I need a SIM for my IoT device, which plan supports that?
+SIM swap request is pending at the store since yesterday.
+Can I reuse my old deactivated number?
+My number was recycled and I'm getting someone else's OTPs.
+The new SIM card shows a different number than what was promised.
+My porting got rejected because the name on Aadhaar has an initial.
+Got SMS 'your SIM swap request is accepted', I didn't request it!
+eSIM conversion done but my physical SIM still active and eSIM not working.
+Unable to activate international roaming because SIM needs re-KYC.
+My SIM was barred after I failed to re-verify within 7 days.
+Need SIM for my daughter going to college, can it be on my ID?
+SIM activation pending because of address proof issue.
+I lost my wallet with SIM card holder, please block my second SIM.
+My porting date was fixed but service didn't switch over.
+Port-in complete but SMS are not working on SkyTel.
+My SIM keeps rebooting the phone, faulty SIM?
+Change of ownership request submitted 2 weeks ago, no update.
+SIM card registration expired, what do I do?
+My work number got disconnected when I left the company, I want to keep it.
+I tried to port, got rejected for 'contract period', there's no contract.
+My SIM was cut to micro size wrongly at the shop, now it doesn't fit.
+New SIM courier delivered to wrong address.
+Duplicate SIM issued but old one still working.
+I cannot port because my number is 'under investigation'?
+eSIM not showing up in settings after scanning.
+I have two eSIM profiles and neither works.
+Prepaid to postpaid conversion done but SIM shows prepaid.
+MNP failed, I'm now without any active number.
+I want my number back that I ported out last month.
+SIM restricted due to 'suspicious activity'. I didn't do anything.
+After reinserting the SIM it asks for a PIN I never set.
+My new number has a bad history, getting loan recovery calls. Need a new number.
+My SIM is blocked because Aadhaar is not linked. It is linked.
+Need help with re-KYC on my 10-year-old SIM.
+Port out request number generated but not proceeding.
+Porting window closed before activation.
+My SIM card is showing 'not activated' on the phone's settings.
+Is a physical visit needed for SIM replacement? I'm disabled.
+The SIM delivered by your app order is missing.
+SIM replacement done but WhatsApp verification not coming, maybe SIM issue.
+I want to deactivate the extra SIM on my name.
+I'm switching to another network, port out my number now.
+SIM was deactivated after my father's death certificate was submitted, but I want to continue the number.
+My SIM stopped working right after I updated my address in KYC.
+eSIM stuck on 'activating' for 6 hours.
+The donor operator says SkyTel rejected my port-in.
+SIM card shows 'unknown' as the operator.
+I want to change my SIM from 4G to 5G SIM.
+New connection documents rejected without reason.
+My minor son's SIM needs to be transferred to his name now he's 18.
+My SIM was suspended because of a court order? I don't know anything about it.
+I ported in, but my number shows 'invalid number' to callers.
+I need a new SIM but the store says my number is under porting lock.
+SIM stopped working after the 'SIM update' SMS I received.
+How do I block a lost SIM from another city?
